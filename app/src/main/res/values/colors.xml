@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Due-count widget foreground palette. PLAIN constants (no -night
+     qualifier, no daynight_ wrapper) on purpose: the widget worker resolves
+     them in its own themed context for the in-app theme override and applies
+     them as explicit values (setTextColor/setInt), because RemoteViews
+     resource references would resolve in the host launcher configuration,
+     which only follows the system night mode. Only the widget BACKGROUND
+     differs here from that rule (Material You palette / ID-selected
+     background drawable). -->
+<resources>
+    <!-- primary text: light / dark -->
+    <color name="widget_text_primary_light">#1C1B1F</color>
+    <color name="widget_text_primary_dark">#E6E1E5</color>
+    <!-- secondary text (labels, caption): light / dark -->
+    <color name="widget_text_secondary_light">#8A8A8A</color>
+    <color name="widget_text_secondary_dark">#9E9E9E</color>
+    <!-- separators: light / dark -->
+    <color name="widget_separator_light">#E0E0E0</color>
+    <color name="widget_separator_dark">#2A2A2A</color>
+    <!-- count badge text: fixed teal accent in ALL modes incl. Material You
+         (semantic brand accent); light / dark -->
+    <color name="widget_badge_text_light">#00695C</color>
+    <color name="widget_badge_text_dark">#80CBC4</color>
+</resources>

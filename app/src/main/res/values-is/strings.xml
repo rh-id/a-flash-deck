@@ -213,4 +213,12 @@
     <string name="speak_answer">Lesa svar upp</string>
     <string name="tts_unavailable">Engin vél fyrir texta í tal er uppsett</string>
     <string name="licenses_webview_unavailable">WebView er ekki tiltækt á þessu tæki. Ekki er hægt að birta leyfi.</string>
+
+    <!-- Due-count home-screen widget -->
+    <string name="widget_due_counts_label">Spjöld sem fallið er á</string>
+    <string name="widget_due_counts_description">Sýnir spjöld sem fallið er á og ný spjöld eftir pakka, ýttu til að æfa</string>
+    <string name="widget_due_label">Fallið á</string>
+    <string name="widget_new_label">Ný</string>
+    <string name="widget_no_due_cards">Ekkert að æfa í augnablikinu</string>
+    <string name="widget_updated_at">Uppfært %1$s</string>
 </resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Explicit dark variant of the widget card background, NO -night
+     qualifier on purpose: RemoteViews resolve resource references at
+     inflation time in the HOST (launcher) configuration, which follows the
+     system night mode and can never follow the in-app theme override. The
+     worker therefore picks this or widget_background_light.xml by resource
+     id (build-time decision in our process) via
+     setInt("setBackgroundResource"). Same value as the night-mode
+     daynight_white_black (@color/black, a plain constant with no night
+     override). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/black" />
+    <corners android:radius="16dp" />
+</shape>

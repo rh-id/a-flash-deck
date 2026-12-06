@@ -20,6 +20,7 @@ package m.co.rh.id.a_flash_deck.app.ui.page;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
 import android.provider.Settings;
@@ -27,16 +28,19 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.drawerlayout.widget.DrawerLayout;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Maybe;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import m.co.rh.id.a_flash_deck.R;
@@ -49,6 +53,7 @@ import m.co.rh.id.a_flash_deck.app.ui.component.OngoingTestBannerSV;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.component.IAppNotificationHandler;
 import m.co.rh.id.a_flash_deck.base.constants.Routes;
+import m.co.rh.id.a_flash_deck.base.dao.DeckDao;
 import m.co.rh.id.a_flash_deck.base.entity.Deck;
 import m.co.rh.id.a_flash_deck.base.provider.IStatefulViewProvider;
 import m.co.rh.id.a_flash_deck.base.provider.navigator.CommonNavConfig;
@@ -57,6 +62,7 @@ import m.co.rh.id.a_flash_deck.base.provider.notifier.TestChangeNotifier;
 import m.co.rh.id.a_flash_deck.base.repository.StudyRepository;
 import m.co.rh.id.a_flash_deck.base.rx.RxDisposer;
 import m.co.rh.id.a_flash_deck.base.ui.component.common.AppBarSV;
+import m.co.rh.id.a_flash_deck.app.widget.WidgetUpdateScheduler;
 import m.co.rh.id.a_flash_deck.bot.provider.notifier.SuggestedCardChangeNotifier;
 import m.co.rh.id.a_flash_deck.util.UiUtils;
 import m.co.rh.id.alogger.ILogger;
@@ -93,6 +99,8 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
     private transient SuggestedCardChangeNotifier mSuggestedCardChangeNotifier;
     private transient ExecutorService mExecutorService;
     private transient StudyRepository mStudyRepository;
+    private transient DeckDao mDeckDao;
+    private transient WidgetUpdateScheduler mWidgetUpdateScheduler;
     private transient DeckChangeNotifier mDeckChangeNotifier;
     private transient TestChangeNotifier mTestChangeNotifier;
     private transient Button mStudyDueCardsButton;
@@ -116,6 +124,8 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
         mSuggestedCardChangeNotifier = mSvProvider.get(SuggestedCardChangeNotifier.class);
         mExecutorService = mSvProvider.get(ExecutorService.class);
         mStudyRepository = mSvProvider.get(StudyRepository.class);
+        mDeckDao = mSvProvider.get(DeckDao.class);
+        mWidgetUpdateScheduler = mSvProvider.get(WidgetUpdateScheduler.class);
         mDeckChangeNotifier = mSvProvider.get(DeckChangeNotifier.class);
         mTestChangeNotifier = mSvProvider.get(TestChangeNotifier.class);
         mTestWorkflowCoordinator = new TestWorkflowCoordinator(mSvProvider, mRxDisposer);
@@ -197,6 +207,14 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
                         .subscribe(deck ->
                                 mNavigator.push(Routes.CARDS, CardListPage.Args.withDeck(deck))
                         ));
+
+        // due-count widget taps: queued by the scheduler's QueueSubject (they
+        // survive cold start and the 1s splash phase), delayed here like the
+        // notification flow so the splash replace finishes first
+        mRxDisposer.add("createView_widgetTap",
+                mWidgetUpdateScheduler.getWidgetTapEventFlow()
+                        .delay(500, TimeUnit.MILLISECONDS, AndroidSchedulers.mainThread())
+                        .subscribe(this::handleWidgetTap));
 
         refreshDueCardCount(activity);
         mRxDisposer.add("createView_dueCardCount_cardAdded",
@@ -332,6 +350,53 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
                 mDrawerLayout.open();
             }
         }
+    }
+
+    /**
+     * Handles a due-count widget tap. The deck/global decision (and the
+     * due-count pre-check, so a stale widget never starts a test doomed to
+     * fail with error_no_due_cards) runs on the executor, then the matching
+     * TestWorkflowCoordinator flow runs on the main thread. If the counts
+     * changed since the widget was drawn (zero due, deck deleted), stay on
+     * home: toast the reason and refresh the stale widget.
+     */
+    private void handleWidgetTap(WidgetUpdateScheduler.WidgetTapEvent widgetTapEvent) {
+        // Maybe (not Single) fromCallable: a stale tap is signalled by the
+        // callable returning null, which Maybe maps to an empty onComplete -
+        // both Single and Observable fromCallable reject null with onError
+        mRxDisposer.add("handleWidgetTap_startDueTest",
+                Maybe.<Object>fromCallable(() -> {
+                            if (widgetTapEvent.isGlobalTap()) {
+                                return mStudyRepository.getDueCardCount() > 0 ? Boolean.TRUE : null;
+                            }
+                            Deck deck = mDeckDao.getDeckById(widgetTapEvent.deckId);
+                            if (deck == null || mStudyRepository.getDueCardCount(widgetTapEvent.deckId) <= 0) {
+                                return null;
+                            }
+                            return deck;
+                        })
+                        .subscribeOn(Schedulers.from(mExecutorService))
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(result -> {
+                            if (result instanceof Deck) {
+                                List<Deck> decks = new ArrayList<>(1);
+                                decks.add((Deck) result);
+                                mTestWorkflowCoordinator.startDueTestForDecksFlow(mNavigator, decks);
+                            } else {
+                                mTestWorkflowCoordinator.startDueTestFlow(mNavigator);
+                            }
+                        }, throwable ->
+                                mLogger.e(TAG, "Failed to handle widget tap", throwable),
+                        () -> {
+                            // empty = stale tap: no due cards anymore or deck
+                            // was deleted; stay on home, surface why and
+                            // refresh the stale widget
+                            Context context = mSvProvider.getContext().getApplicationContext();
+                            Toast.makeText(context,
+                                    mSvProvider.getContext().getString(R.string.error_no_due_cards),
+                                    Toast.LENGTH_SHORT).show();
+                            mWidgetUpdateScheduler.updateAll();
+                        }));
     }
 
     /**

@@ -213,4 +213,12 @@
     <string name="speak_answer">Antwort vorlesen</string>
     <string name="tts_unavailable">Keine Text-zu-Sprache-Engine installiert</string>
     <string name="licenses_webview_unavailable">WebView ist auf diesem Gerät nicht verfügbar. Lizenzen können nicht angezeigt werden.</string>
+
+    <!-- Due-count home-screen widget -->
+    <string name="widget_due_counts_label">Fällige Karten</string>
+    <string name="widget_due_counts_description">Zeigt fällige und neue Karten pro Kartensatz, tippen zum Lernen</string>
+    <string name="widget_due_label">Fällig</string>
+    <string name="widget_new_label">Neu</string>
+    <string name="widget_no_due_cards">Aktuell nichts zu lernen</string>
+    <string name="widget_updated_at">Aktualisiert %1$s</string>
 </resources>

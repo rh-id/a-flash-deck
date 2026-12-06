@@ -37,9 +37,11 @@ import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import com.google.android.material.color.DynamicColors;
 import m.co.rh.id.a_flash_deck.R;
 import m.co.rh.id.a_flash_deck.app.provider.command.ExportImportCmd;
+import m.co.rh.id.a_flash_deck.app.widget.WidgetUpdateScheduler;
 import m.co.rh.id.a_flash_deck.base.BaseApplication;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.component.IAppNotificationHandler;
+import m.co.rh.id.a_flash_deck.base.constants.IntentKeys;
 import m.co.rh.id.a_flash_deck.base.constants.Routes;
 import m.co.rh.id.a_flash_deck.base.exception.ValidationException;
 import m.co.rh.id.a_flash_deck.base.provider.RxProviderModule;
@@ -118,6 +120,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         handleImportFile(getIntent());
         processNotification(getIntent());
+        processWidgetTap(getIntent());
     }
 
     @Override
@@ -125,6 +128,7 @@ public class MainActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         handleImportFile(intent);
         processNotification(intent);
+        processWidgetTap(intent);
     }
 
     @Override
@@ -157,6 +161,31 @@ public class MainActivity extends AppCompatActivity {
 
     private void processNotification(Intent intent) {
         mActProvider.get(IAppNotificationHandler.class).processNotification(intent);
+    }
+
+    /**
+     * Handles due-count home-screen widget taps. The actual navigation is
+     * deferred to HomePage via the scheduler's QueueSubject (same pattern as
+     * processNotification), so a tap during cold start survives the 1s splash
+     * phase before HomePage exists and subscribes.
+     * <p>
+     * Totals-row taps carry {@link IntentKeys#BOOLEAN_START_DUE_TEST} (study
+     * all due cards), deck-row taps carry {@link IntentKeys#LONG_DECK_ID}
+     * (study that deck's due cards; no other flow puts this extra on a
+     * MainActivity intent).
+     */
+    private void processWidgetTap(Intent intent) {
+        if (intent == null) {
+            return;
+        }
+        WidgetUpdateScheduler widgetUpdateScheduler = BaseApplication.of(this)
+                .getProvider().get(WidgetUpdateScheduler.class);
+        if (intent.getBooleanExtra(IntentKeys.BOOLEAN_START_DUE_TEST, false)) {
+            widgetUpdateScheduler.pushGlobalStudyTap();
+        } else if (intent.hasExtra(IntentKeys.LONG_DECK_ID)) {
+            widgetUpdateScheduler.pushDeckStudyTap(
+                    intent.getLongExtra(IntentKeys.LONG_DECK_ID, Long.MIN_VALUE));
+        }
     }
 
     private void handleImportFile(Intent intent) {

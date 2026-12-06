@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- targetCellWidth/Height, previewLayout and description are Android 12+
+     attributes, safely ignored below API 31. On API <31 placement falls back
+     to minWidth x minHeight, so minHeight=110dp (about 2 cells) is the
+     pre-31 placement fallback and matches the 4x2 default that
+     targetCellHeight=2 gives on Android 12+; minResizeHeight stays 40dp so
+     shrinking to the 1-row compact widget remains possible everywhere. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:description="@string/widget_due_counts_description"
+    android:initialLayout="@layout/widget_due_counts"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:previewImage="@drawable/widget_preview"
+    android:previewLayout="@layout/widget_due_counts"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    tools:ignore="UnusedAttribute" />

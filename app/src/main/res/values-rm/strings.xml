@@ -213,4 +213,12 @@
     <string name="speak_answer">Leger la resposta</string>
     <string name="tts_unavailable">Nagin motor da sintesa da vusch installà</string>
     <string name="licenses_webview_unavailable">WebView n\'è betg disponibel sin quest apparat. Impussibel da mussar las licenzas.</string>
+
+    <!-- Due-count home-screen widget -->
+    <string name="widget_due_counts_label">Chartas da scadenza</string>
+    <string name="widget_due_counts_description">Mussa chartas da scadenza e novas per pachet, tutgar per emprender</string>
+    <string name="widget_due_label">Da scadenza</string>
+    <string name="widget_new_label">Novas</string>
+    <string name="widget_no_due_cards">Ussa nagut da repetir</string>
+    <string name="widget_updated_at">Actualisà %1$s</string>
 </resources>

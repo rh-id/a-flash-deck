@@ -19,6 +19,9 @@
     <color name="gray_700">#616161</color>
     <color name="daynight_gray_700_white">@color/gray_700</color>
     <color name="daynight_gray_300_gray_600">@color/gray_300</color>
+    <!-- secondary text on the due-count widget: dim gray on light surface in
+         day, lighter gray on dark surface in night -->
+    <color name="daynight_gray_600_gray_300">@color/gray_600</color>
     <color name="daynight_black_white">@color/black</color>
     <color name="daynight_white_black">@color/white</color>
     <color name="daynight_teal_custom_teal_200">@color/teal_custom</color>

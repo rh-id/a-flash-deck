@@ -213,4 +213,12 @@
     <string name="speak_answer">Lire la réponse</string>
     <string name="tts_unavailable">Aucun moteur de synthèse vocale installé</string>
     <string name="licenses_webview_unavailable">WebView n\'est pas disponible sur cet appareil. Impossible d\'afficher les licences.</string>
+
+    <!-- Due-count home-screen widget -->
+    <string name="widget_due_counts_label">Cartes dues</string>
+    <string name="widget_due_counts_description">Affiche les cartes dues et nouvelles par paquet, appuyez pour réviser</string>
+    <string name="widget_due_label">Dues</string>
+    <string name="widget_new_label">Nouvelles</string>
+    <string name="widget_no_due_cards">Rien à réviser pour le moment</string>
+    <string name="widget_updated_at">Mis à jour %1$s</string>
 </resources>

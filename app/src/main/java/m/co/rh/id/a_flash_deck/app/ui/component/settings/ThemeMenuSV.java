@@ -29,6 +29,7 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.DynamicColors;
 
 import m.co.rh.id.a_flash_deck.R;
+import m.co.rh.id.a_flash_deck.app.widget.WidgetUpdateScheduler;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.anavigator.StatefulView;
 import m.co.rh.id.anavigator.annotation.NavInject;
@@ -83,12 +84,18 @@ public class ThemeMenuSV extends StatefulView<Activity>
             selectedTheme = AppCompatDelegate.MODE_NIGHT_YES;
         }
         mAppSharedPreferences.setSelectedTheme(selectedTheme);
+        // the due-count widget resolves its colors for the in-app night mode
+        // override, so re-render it when the override changes
+        mProvider.get(WidgetUpdateScheduler.class).updateAll();
     }
 
     @Override
     public void onCheckedChanged(CompoundButton compoundButton, boolean isChecked) {
         if (compoundButton.getId() == R.id.switch_dynamic_colors) {
             mAppSharedPreferences.setDynamicColorsEnabled(isChecked);
+            // same as the theme switch: the widget may switch between the
+            // daynight_* palette and the Material You system palette
+            mProvider.get(WidgetUpdateScheduler.class).updateAll();
             Activity activity = mActivity;
             if (activity != null) {
                 activity.recreate(); // required: overlay is applied in onCreate

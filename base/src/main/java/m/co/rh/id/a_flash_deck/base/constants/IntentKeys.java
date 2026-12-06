@@ -20,6 +20,12 @@ package m.co.rh.id.a_flash_deck.base.constants;
 public class IntentKeys {
     public static final String LONG_DECK_ID = "KEY_LONG_DECK_ID";
 
+    /**
+     * Boolean extra set by the due-count widget totals-row tap: start the
+     * study flow with all due (and new) cards across all decks.
+     */
+    public static final String BOOLEAN_START_DUE_TEST = "KEY_BOOLEAN_START_DUE_TEST";
+
     private IntentKeys() {
     }
 }

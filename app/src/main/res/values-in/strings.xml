@@ -213,4 +213,12 @@
     <string name="speak_answer">Ucapkan jawaban</string>
     <string name="tts_unavailable">Tidak ada mesin teks ke suara yang terpasang</string>
     <string name="licenses_webview_unavailable">WebView tidak tersedia di perangkat ini. Tidak dapat menampilkan lisensi.</string>
+
+    <!-- Due-count home-screen widget -->
+    <string name="widget_due_counts_label">Kartu Jatuh Tempo</string>
+    <string name="widget_due_counts_description">Menampilkan jumlah kartu jatuh tempo dan baru per dek, ketuk untuk mempelajari</string>
+    <string name="widget_due_label">Jatuh tempo</string>
+    <string name="widget_new_label">Baru</string>
+    <string name="widget_no_due_cards">Tidak ada kartu untuk dipelajari saat ini</string>
+    <string name="widget_updated_at">Diperbarui %1$s</string>
 </resources>

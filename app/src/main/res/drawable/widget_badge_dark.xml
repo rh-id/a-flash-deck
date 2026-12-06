@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Count badge pill, DARK variant (#1E3633, pairs with badge text
+     #80CBC4). Explicit variant picked by the worker by resource id at build
+     time (no -night qualifier: RemoteViews resolve resources in the host
+     launcher configuration). Fixed teal accent in ALL modes incl. Material
+     You (semantic brand accent). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#1E3633" />
+    <corners android:radius="12dp" />
+</shape>

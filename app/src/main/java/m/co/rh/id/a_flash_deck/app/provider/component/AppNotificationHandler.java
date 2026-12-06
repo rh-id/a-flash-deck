@@ -50,6 +50,7 @@ import m.co.rh.id.a_flash_deck.app.MainActivity;
 import m.co.rh.id.a_flash_deck.app.receiver.NotificationDeleteReceiver;
 import m.co.rh.id.a_flash_deck.app.receiver.NotificationGradeReceiver;
 import m.co.rh.id.a_flash_deck.app.receiver.NotificationPlayVoiceReceiver;
+import m.co.rh.id.a_flash_deck.app.widget.WidgetUpdateScheduler;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.component.AudioService;
 import m.co.rh.id.a_flash_deck.base.component.IAppNotificationHandler;
@@ -87,6 +88,7 @@ public class AppNotificationHandler implements IAppNotificationHandler {
     private final ProviderValue<ILogger> mLogger;
     private final ProviderValue<StudyRepository> mStudyRepository;
     private final ProviderValue<MarkdownRenderer> mMarkdownRenderer;
+    private final ProviderValue<WidgetUpdateScheduler> mWidgetUpdateScheduler;
     private final QueueSubject<NotificationTimerEvent> mNotificationTimerSubject;
     private final QueueSubject<Deck> mDeckMessageSubject;
     private final ReentrantLock mLock;
@@ -105,6 +107,7 @@ public class AppNotificationHandler implements IAppNotificationHandler {
         mLogger = provider.lazyGet(ILogger.class);
         mStudyRepository = provider.lazyGet(StudyRepository.class);
         mMarkdownRenderer = provider.lazyGet(MarkdownRenderer.class);
+        mWidgetUpdateScheduler = provider.lazyGet(WidgetUpdateScheduler.class);
         mNotificationTimerSubject = new QueueSubject<>();
         mDeckMessageSubject = new QueueSubject<>();
         mLock = new ReentrantLock();
@@ -589,6 +592,9 @@ public class AppNotificationHandler implements IAppNotificationHandler {
                                 mStudyRepository.get().applyGrade(card.id, card.deckId, grade,
                                         new Date(), 0, 0, false);
                                 graded = true;
+                                // the shade grade path fires no change notifier,
+                                // refresh the due-count widget directly
+                                mWidgetUpdateScheduler.get().updateAll();
                             }
                         }
                     }

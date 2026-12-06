@@ -213,4 +213,12 @@
     <string name="speak_answer">Speak answer</string>
     <string name="tts_unavailable">No text-to-speech engine installed</string>
     <string name="licenses_webview_unavailable">WebView is not available on this device. Unable to display licenses.</string>
+
+    <!-- Due-count home-screen widget -->
+    <string name="widget_due_counts_label">Due cards</string>
+    <string name="widget_due_counts_description">Shows due and new card counts per deck, tap to study</string>
+    <string name="widget_due_label">Due</string>
+    <string name="widget_new_label">New</string>
+    <string name="widget_no_due_cards">Nothing to study right now</string>
+    <string name="widget_updated_at">Updated %1$s</string>
 </resources>

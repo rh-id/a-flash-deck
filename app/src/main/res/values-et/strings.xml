@@ -213,4 +213,12 @@
     <string name="speak_answer">Loe vastus ette</string>
     <string name="tts_unavailable">Ühtegi tekstist kõneks mootorit pole installitud</string>
     <string name="licenses_webview_unavailable">WebView ei ole selles seadmes saadaval. Litsentside kuvamine pole võimalik.</string>
+
+    <!-- Due-count home-screen widget -->
+    <string name="widget_due_counts_label">Tähtaegsed kaardid</string>
+    <string name="widget_due_counts_description">Kuvab kaardipakkide tähtaegsed ja uued kaardid, puuduta õppimiseks</string>
+    <string name="widget_due_label">Tähtaegsed</string>
+    <string name="widget_new_label">Uued</string>
+    <string name="widget_no_due_cards">Praegu pole midagi õppida</string>
+    <string name="widget_updated_at">Uuendatud %1$s</string>
 </resources>

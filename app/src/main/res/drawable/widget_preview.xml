@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static mock for the pre-Android-12 widget picker (Android 12+ uses
+     previewLayout): rounded widget card with an accent totals bar.
+     The outer item MUST carry explicit width/height: layer-lists of unsized
+     shape items report intrinsic size -1, and pre-API-25 launchers
+     (WidgetPreviewLoader.createBitmap) crash with
+     "width and height must be > 0" when sizing picker previews from them.
+     250x110dp matches our declared minWidth x minHeight default. The inner
+     bar is ALSO explicitly sized and top-gravity-anchored: on API 24 the
+     LayerDrawable positions explicitly sized layers by gravity, and an
+     insets-only layer can end up degenerate inside a preview-sized container.
+     Item width/height/gravity attributes are supported since API 23
+     (minSdk). Fixed teal accent in ALL modes incl. Material You (semantic
+     brand accent). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="250dp"
+        android:height="110dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/daynight_white_black" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <item
+        android:width="226dp"
+        android:height="50dp"
+        android:gravity="top|center_horizontal"
+        android:top="12dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/daynight_teal_custom_teal_200" />
+            <corners android:radius="8dp" />
+        </shape>
+    </item>
+</layer-list>

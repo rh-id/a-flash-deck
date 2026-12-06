@@ -70,6 +70,27 @@
         <receiver
             android:name=".app.receiver.NotificationPlayVoiceReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".app.widget.DueCountWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_due_counts_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/due_count_widget_info" />
+        </receiver>
+        <!--DATE_CHANGED / TIME_SET are protected system broadcasts, the
+            system delivers them to this non-exported receiver-->
+        <receiver
+            android:name=".app.widget.DateTimeChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
         <!--WorkManager will be initialized by provider instead of its own initializer-->
         <provider
             android:name="androidx.startup.InitializationProvider"

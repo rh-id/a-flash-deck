@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded widget card background; the day/night variants come from the
+     daynight_* color selectors in :base (values / values-night). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/daynight_white_black" />
+    <corners android:radius="16dp" />
+</shape>

@@ -213,4 +213,12 @@
     <string name="speak_answer">Les opp svar</string>
     <string name="tts_unavailable">Ingen tekst-til-tale-motor er installert</string>
     <string name="licenses_webview_unavailable">WebView er ikke tilgjengelig på denne enheten. Kan ikke vise lisenser.</string>
+
+    <!-- Due-count home-screen widget -->
+    <string name="widget_due_counts_label">Forfalte kort</string>
+    <string name="widget_due_counts_description">Viser forfalte og nye kort per kortstokk, trykk for å øve</string>
+    <string name="widget_due_label">Forfalt</string>
+    <string name="widget_new_label">Nye</string>
+    <string name="widget_no_due_cards">Ingenting å øve på nå</string>
+    <string name="widget_updated_at">Oppdatert %1$s</string>
 </resources>

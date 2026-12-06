@@ -213,4 +213,12 @@
     <string name="speak_answer">Leggi la risposta</string>
     <string name="tts_unavailable">Nessun motore di sintesi vocale installato</string>
     <string name="licenses_webview_unavailable">WebView non disponibile su questo dispositivo. Impossibile visualizzare le licenze.</string>
+
+    <!-- Due-count home-screen widget -->
+    <string name="widget_due_counts_label">Schede scadute</string>
+    <string name="widget_due_counts_description">Mostra le schede scadute e nuove per mazzo, tocca per studiare</string>
+    <string name="widget_due_label">Scadute</string>
+    <string name="widget_new_label">Nuove</string>
+    <string name="widget_no_due_cards">Niente da studiare per ora</string>
+    <string name="widget_updated_at">Aggiornato %1$s</string>
 </resources>

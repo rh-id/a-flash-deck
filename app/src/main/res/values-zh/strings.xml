@@ -214,4 +214,12 @@
     <string name="speak_answer">朗读答案</string>
     <string name="tts_unavailable">未安装文字转语音引擎</string>
     <string name="licenses_webview_unavailable">此设备不支持 WebView，无法显示许可证。</string>
+
+    <!-- Due-count home-screen widget -->
+    <string name="widget_due_counts_label">到期卡片</string>
+    <string name="widget_due_counts_description">显示每个牌组的到期与新增卡片数量，点按即可学习</string>
+    <string name="widget_due_label">到期</string>
+    <string name="widget_new_label">新卡</string>
+    <string name="widget_no_due_cards">当前没有要学习的卡片</string>
+    <string name="widget_updated_at">更新于 %1$s</string>
 </resources>

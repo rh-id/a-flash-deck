@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Due stat dot, LIGHT variant (#E53935). Explicit variant picked by the
+     worker by resource id at build time (no -night qualifier: RemoteViews
+     resolve resources in the host launcher configuration). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#E53935" />
+    <size
+        android:width="8dp"
+        android:height="8dp" />
+</shape>
