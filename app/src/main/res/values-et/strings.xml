@@ -149,6 +149,7 @@
     <string name="test_mode_mcq_desc">Vali õige vastus variantide seast, mis on koostatud teistest sama edi kaartidest.</string>
     <string name="mcq_choose_answer">Vali vastus</string>
     <string name="mcq_tap_next_to_continue">Puuduta JÄRGMINE, et jätkata</string>
+    <string name="already_graded">Juba hinnatud – asendamiseks hinda uuesti</string>
     <string name="suspend_card">Peata</string>
     <string name="unsuspend_card">Taasta</string>
     <string name="card_suspended">Peatatud</string>

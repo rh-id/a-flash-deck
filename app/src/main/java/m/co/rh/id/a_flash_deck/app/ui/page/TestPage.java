@@ -300,6 +300,48 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                                         textAnswer.setVisibility(View.VISIBLE);
                                     }
 
+                                    // A card reached via PREVIOUS that was
+                                    // already graded re-renders as answered:
+                                    // the reset above left the answer part
+                                    // clean, now restore the revealed look —
+                                    // without re-firing the answer analytics
+                                    // (the answer was already counted when it
+                                    // was graded) — and re-arm the grading
+                                    // affordances so the user can replace the
+                                    // earlier grade
+                                    if (testState.isAppearanceGraded(testState.getCurrentCardIndex())) {
+                                        if (mcqOptions != null) {
+                                            // MCQ: re-check the correct option
+                                            // row (same icon styling as a tap)
+                                            // but keep EVERY row clickable so
+                                            // the user can re-answer; no
+                                            // pending grade is set here — a
+                                            // re-tap re-arms it via the option
+                                            // handler and NEXT applies the new
+                                            // grade as a replacement
+                                            restoreMcqOptions();
+                                            if (mMcqStatusIcons != null) {
+                                                for (int i = 0; i < mMcqStatusIcons.length; i++) {
+                                                    ImageView icon = mMcqStatusIcons[i];
+                                                    if (icon == null) continue;
+                                                    if (i == mcqOptions.getCorrectIndex()) {
+                                                        icon.setImageResource(R.drawable.ic_mcq_correct);
+                                                        icon.setVisibility(View.VISIBLE);
+                                                    } else {
+                                                        icon.setVisibility(View.GONE);
+                                                    }
+                                                }
+                                            }
+                                            textMcqHint.setText(context.getString(R.string.already_graded));
+                                            revealAnswer(testState, card, rootLayout, true, false);
+                                        } else {
+                                            // self-grade: show the answer with
+                                            // the grade buttons, the regrade
+                                            // affordance of this mode
+                                            revealAnswer(testState, card, rootLayout, false, false);
+                                        }
+                                    }
+
                                     textProgress.setText(progress);
                                     buttonPrev.setEnabled(testState.getCurrentCardIndex() != 0);
                                     // position-based rule only: while an MCQ
@@ -684,6 +726,15 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
     }
 
     /**
+     * Reveals the current card's answer on a user action, reporting the
+     * answer analytics event (see
+     * {@link #revealAnswer(TestState, Card, View, boolean, boolean)})
+     */
+    private void revealAnswer(TestState testState, Card card, View rootView, boolean mcqMode) {
+        revealAnswer(testState, card, rootView, mcqMode, true);
+    }
+
+    /**
      * Reveals the current card's answer: side-aware answer image/voice
      * visibility, answer TTS button visibility, answer analytics and answer
      * timing. In self-grade mode it also parses the answer markdown into
@@ -691,8 +742,13 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
      * is skipped (the highlighted correct option row already shows the
      * answer text) and the grade buttons stay hidden, but the answer
      * image/voice/TTS are still surfaced.
+     *
+     * @param userInitiated true when the reveal was triggered by a tap (the
+     * answer analytics event fires), false for the automatic re-reveal of a
+     * previously graded card which must not count the answer as opened twice
      */
-    private void revealAnswer(TestState testState, Card card, View rootView, boolean mcqMode) {
+    private void revealAnswer(TestState testState, Card card, View rootView,
+                              boolean mcqMode, boolean userInitiated) {
         ImageView answerImageView = rootView.findViewById(R.id.image_answer);
         TextView textAnswer = rootView.findViewById(R.id.text_answer);
         Button buttonAnswerVoice = rootView.findViewById(R.id.button_answer_voice);
@@ -757,7 +813,9 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                                     }, throwable -> iLogger.e(TAG,
                                             context.getString(R.string.error_loading_deck), throwable)));
         }
-        mBotAnalytics.trackOpenTestAnswer(card.id);
+        if (userInitiated) {
+            mBotAnalytics.trackOpenTestAnswer(card.id);
+        }
         testState.markAnswerRevealed();
         mIsAnswerRevealed = true;
     }

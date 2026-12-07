@@ -18,9 +18,11 @@
 package m.co.rh.id.a_flash_deck.base.model;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -29,8 +31,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.Arrays;
+import java.util.Date;
 
 import m.co.rh.id.a_flash_deck.base.entity.Card;
+import m.co.rh.id.a_flash_deck.base.entity.CardReviewState;
 
 public class TestStateTest {
 
@@ -241,5 +245,289 @@ public class TestStateTest {
         assertNotNull(testState.getMcqOptions(1L));
         testState.removeMcqOptions(1L);
         assertNull(testState.getMcqOptions(1L));
+    }
+
+    private static TestState.AnswerTiming newTiming(long beforeRevealMs, long afterRevealMs) {
+        return new TestState.AnswerTiming(beforeRevealMs, afterRevealMs);
+    }
+
+    private static ReviewStateSnapshot newSnapshot() {
+        CardReviewState reviewState = new CardReviewState();
+        reviewState.cardId = 7L;
+        reviewState.dueDateTime = new Date(BASE_TIME_MS + 86_400_000L);
+        reviewState.intervalDays = 3.5;
+        reviewState.easeFactor = 2.5;
+        reviewState.repetitions = 2;
+        reviewState.lapses = 1;
+        reviewState.lastReviewDateTime = new Date(BASE_TIME_MS);
+        reviewState.suspended = true;
+        reviewState.stability = 4.2;
+        reviewState.difficulty = 5.1;
+        return ReviewStateSnapshot.of(reviewState);
+    }
+
+    @Test
+    public void gradedAppearances_defaultToEmpty() {
+        TestState testState = newTestState(newCard(1), newCard(2));
+        // mirrors the MCQ defaults test: a fresh state has no graded
+        // appearances at all
+        assertFalse(testState.isAppearanceGraded(0));
+        assertFalse(testState.isAppearanceGraded(1));
+        assertNull(testState.getGradedAppearance(0));
+    }
+
+    @Test
+    public void gradedAppearances_mapStaysUsableAfterRoundTripWithoutEntries()
+            throws Exception {
+        // a state serialized without any graded appearance must still come
+        // back with a usable (non-null, queryable) map — mirrors how the
+        // MCQ defaults keep working across serialization
+        TestState testState = newTestState(newCard(1), newCard(2));
+
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        try (ObjectOutputStream objectOutputStream = new ObjectOutputStream(byteArrayOutputStream)) {
+            objectOutputStream.writeObject(testState);
+        }
+        TestState deserialized;
+        try (ObjectInputStream objectInputStream = new ObjectInputStream(
+                new ByteArrayInputStream(byteArrayOutputStream.toByteArray()))) {
+            deserialized = (TestState) objectInputStream.readObject();
+        }
+
+        assertFalse(deserialized.isAppearanceGraded(0));
+        assertNull(deserialized.getGradedAppearance(1));
+        // the map must stay writable after the round trip
+        deserialized.putGradedAppearance(new TestState.GradedAppearance(0,
+                ReviewScheduler.GRADE_GOOD, newTiming(1000, 1000), -1,
+                new GradeUndo(1L, true, null)));
+        assertTrue(deserialized.isAppearanceGraded(0));
+    }
+
+    @Test
+    public void gradedAppearances_roundTripThroughSerialization() throws Exception {
+        Card card1 = newCard(1);
+        Card card2 = newCard(2);
+        TestState testState = newTestState(card1, card2);
+        testState.onSessionStarted(BASE_TIME_MS);
+        TestState.AnswerTiming timing =
+                testState.recordAnswer(ReviewScheduler.GRADE_GOOD, BASE_TIME_MS + 5000);
+        ReviewStateSnapshot snapshot = newSnapshot();
+        GradeUndo undo = new GradeUndo(42L, false, snapshot);
+        testState.putGradedAppearance(new TestState.GradedAppearance(
+                0, ReviewScheduler.GRADE_GOOD, timing, -1, undo));
+
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        try (ObjectOutputStream objectOutputStream = new ObjectOutputStream(byteArrayOutputStream)) {
+            objectOutputStream.writeObject(testState);
+        }
+        TestState deserialized;
+        try (ObjectInputStream objectInputStream = new ObjectInputStream(
+                new ByteArrayInputStream(byteArrayOutputStream.toByteArray()))) {
+            deserialized = (TestState) objectInputStream.readObject();
+        }
+
+        // the graded appearance map itself survives with its entry
+        assertTrue(deserialized.isAppearanceGraded(0));
+        assertFalse(deserialized.isAppearanceGraded(1));
+        TestState.GradedAppearance deserializedAppearance = deserialized.getGradedAppearance(0);
+        assertNotNull(deserializedAppearance);
+        assertEquals(0, deserializedAppearance.position);
+        assertEquals(ReviewScheduler.GRADE_GOOD, deserializedAppearance.grade);
+        assertEquals(timing.beforeRevealMs, deserializedAppearance.timing.beforeRevealMs);
+        assertEquals(timing.afterRevealMs, deserializedAppearance.timing.afterRevealMs);
+        assertEquals(-1, deserializedAppearance.requeuedPosition);
+        // nested undo payload incl. the review state snapshot survives too
+        GradeUndo deserializedUndo = deserializedAppearance.undo;
+        assertNotNull(deserializedUndo);
+        assertEquals(42L, deserializedUndo.reviewLogId);
+        assertFalse(deserializedUndo.reviewStateRowIsNew);
+        assertNotNull(deserializedUndo.previousState);
+        // restoring the deserialized snapshot reproduces the original row
+        CardReviewState restored = new CardReviewState();
+        deserializedUndo.previousState.restoreInto(restored);
+        assertEquals(7L, restored.cardId.longValue());
+        assertEquals(new Date(BASE_TIME_MS + 86_400_000L), restored.dueDateTime);
+        assertEquals(3.5, restored.intervalDays, 0.0);
+        assertEquals(2.5, restored.easeFactor, 0.0);
+        assertEquals(2, restored.repetitions);
+        assertEquals(1, restored.lapses);
+        assertEquals(new Date(BASE_TIME_MS), restored.lastReviewDateTime);
+        assertTrue(restored.suspended);
+        assertEquals(4.2, restored.stability, 0.0);
+        assertEquals(5.1, restored.difficulty, 0.0);
+    }
+
+    @Test
+    public void unrecordAnswer_revertsCountsAndElapsed() {
+        TestState testState = newTestState(newCard(1));
+        testState.onSessionStarted(BASE_TIME_MS);
+        TestState.AnswerTiming timing = testState.recordAnswer(
+                ReviewScheduler.GRADE_GOOD, BASE_TIME_MS + 5000);
+        assertEquals(1, testState.getTotalAnswers());
+        assertEquals(5000, testState.getElapsedMs());
+        testState.unrecordAnswer(ReviewScheduler.GRADE_GOOD, timing);
+        assertEquals(0, testState.getTotalAnswers());
+        assertEquals(0, testState.getGradeCounts()[ReviewScheduler.GRADE_GOOD]);
+        assertEquals(0, testState.getElapsedMs());
+    }
+
+    @Test
+    public void unrecordAnswer_outOfRangeGrade_onlyRevertsElapsed() {
+        TestState testState = newTestState(newCard(1));
+        testState.onSessionStarted(BASE_TIME_MS);
+        // an out-of-range grade never counted on record, so unrecord must
+        // keep the counts untouched while still reverting the elapsed time
+        TestState.AnswerTiming timing = testState.recordAnswer(99, BASE_TIME_MS + 2000);
+        assertEquals(0, testState.getTotalAnswers());
+        testState.unrecordAnswer(99, timing);
+        assertEquals(0, testState.getTotalAnswers());
+        assertEquals(0, testState.getElapsedMs());
+    }
+
+    @Test
+    public void unrecordAnswer_clampsAtZero() {
+        TestState testState = newTestState(newCard(1));
+        testState.onSessionStarted(BASE_TIME_MS);
+        // unrecording without a prior record must never drive the counters
+        // negative
+        testState.unrecordAnswer(ReviewScheduler.GRADE_GOOD,
+                newTiming(60000, 30000));
+        assertEquals(0, testState.getTotalAnswers());
+        assertEquals(0, testState.getGradeCounts()[ReviewScheduler.GRADE_GOOD]);
+        assertEquals(0, testState.getElapsedMs());
+    }
+
+    @Test
+    public void removeRequeuedDuplicate_removesUngradedDuplicateAboveCurrentIndex() {
+        Card card1 = newCard(1);
+        Card card2 = newCard(2);
+        TestState testState = newTestState(card1, card2);
+        testState.onSessionStarted(BASE_TIME_MS);
+        // grade card1 AGAIN: appearance at position 0, duplicate at 2
+        testState.putGradedAppearance(new TestState.GradedAppearance(0,
+                ReviewScheduler.GRADE_AGAIN, newTiming(1000, 1000), 2,
+                new GradeUndo(1L, true, null)));
+        testState.requeueCurrentCard();
+        assertEquals(3, testState.getTotalCards());
+        assertTrue(testState.removeRequeuedDuplicate(2));
+        assertEquals(2, testState.getTotalCards());
+        // the appearance below the removed position is untouched
+        assertTrue(testState.isAppearanceGraded(0));
+        assertEquals(2, testState.getGradedAppearance(0).requeuedPosition);
+        assertFalse(testState.isAppearanceGraded(2));
+    }
+
+    @Test
+    public void removeRequeuedDuplicate_shiftsGradedAppearancesAboveDown() {
+        Card card1 = newCard(1);
+        Card card2 = newCard(2);
+        Card card3 = newCard(3);
+        TestState testState = newTestState(card1, card2, card3);
+        // two graded appearances above the position to remove; removing
+        // position 1 shifts the appearance at position 2 down with the list
+        TestState.GradedAppearance above = new TestState.GradedAppearance(2,
+                ReviewScheduler.GRADE_EASY, newTiming(1000, 1000), -1,
+                new GradeUndo(3L, true, null));
+        testState.putGradedAppearance(new TestState.GradedAppearance(0,
+                ReviewScheduler.GRADE_GOOD, newTiming(1000, 1000), -1,
+                new GradeUndo(1L, true, null)));
+        testState.putGradedAppearance(above);
+        assertTrue(testState.removeRequeuedDuplicate(1));
+        assertEquals(2, testState.getTotalCards());
+        assertFalse(testState.isAppearanceGraded(2));
+        TestState.GradedAppearance shifted = testState.getGradedAppearance(1);
+        assertNotNull(shifted);
+        assertEquals(ReviewScheduler.GRADE_EASY, shifted.grade);
+        // the shifted appearance's position field keeps matching its key
+        assertEquals(1, shifted.position);
+        assertTrue(testState.isAppearanceGraded(0));
+    }
+
+    @Test
+    public void removeRequeuedDuplicate_noOpWhenTargetGraded() {
+        Card card1 = newCard(1);
+        Card card2 = newCard(2);
+        TestState testState = newTestState(card1, card2);
+        testState.requeueCurrentCard();
+        // the duplicate at position 2 was graded meanwhile, it must be kept
+        testState.putGradedAppearance(new TestState.GradedAppearance(2,
+                ReviewScheduler.GRADE_GOOD, newTiming(1000, 1000), -1,
+                new GradeUndo(2L, true, null)));
+        assertFalse(testState.removeRequeuedDuplicate(2));
+        assertEquals(3, testState.getTotalCards());
+        assertTrue(testState.isAppearanceGraded(2));
+    }
+
+    @Test
+    public void removeRequeuedDuplicate_noOpWhenTargetAtOrBelowCurrentIndexOrOutOfRange() {
+        Card card1 = newCard(1);
+        Card card2 = newCard(2);
+        TestState testState = newTestState(card1, card2);
+        testState.nextCard();
+        assertEquals(1, testState.getCurrentCardIndex());
+        assertFalse(testState.removeRequeuedDuplicate(1));
+        assertFalse(testState.removeRequeuedDuplicate(0));
+        assertFalse(testState.removeRequeuedDuplicate(2));
+        assertEquals(2, testState.getTotalCards());
+    }
+
+    @Test
+    public void isAppearanceGraded_falseForOutOfRangePositions() {
+        TestState testState = newTestState(newCard(1), newCard(2));
+        testState.putGradedAppearance(new TestState.GradedAppearance(0,
+                ReviewScheduler.GRADE_GOOD, newTiming(1000, 1000), -1,
+                new GradeUndo(1L, true, null)));
+        assertFalse(testState.isAppearanceGraded(-1));
+        assertFalse(testState.isAppearanceGraded(2));
+    }
+
+    @Test
+    public void requeuedCard_secondAppearanceGradedIndependently() {
+        Card card1 = newCard(1);
+        Card card2 = newCard(2);
+        TestState testState = newTestState(card1, card2);
+        // first appearance of card1 graded AGAIN at position 0, requeued
+        // duplicate at position 2
+        testState.putGradedAppearance(new TestState.GradedAppearance(0,
+                ReviewScheduler.GRADE_AGAIN, newTiming(1000, 500), 2,
+                new GradeUndo(1L, true, null)));
+        testState.requeueCurrentCard();
+        testState.nextCard();
+        testState.nextCard();
+        assertSame(card1, testState.currentCard());
+        // the second appearance of the SAME card is a position of its own
+        // and is graded independently of the first appearance
+        testState.putGradedAppearance(new TestState.GradedAppearance(2,
+                ReviewScheduler.GRADE_GOOD, newTiming(800, 200), -1,
+                new GradeUndo(2L, false, newSnapshot())));
+        assertTrue(testState.isAppearanceGraded(0));
+        assertTrue(testState.isAppearanceGraded(2));
+        assertEquals(ReviewScheduler.GRADE_AGAIN,
+                testState.getGradedAppearance(0).grade);
+        assertEquals(ReviewScheduler.GRADE_GOOD,
+                testState.getGradedAppearance(2).grade);
+        // note: AGAIN -> AGAIN on the same position keeps the existing
+        // requeue instead of appending a second duplicate — that rule lives
+        // in TestStateModifier.applyRegrade, so a replacement at the same
+        // position (putGradedAppearance) never stacks duplicates
+    }
+
+    @Test
+    public void putGradedAppearance_replacesEntryAtSamePosition() throws Exception {
+        TestState testState = newTestState(newCard(1), newCard(2));
+        // AGAIN -> AGAIN regrade of position 0 replaces the tracked
+        // appearance in place, keeping the original requeue position
+        testState.putGradedAppearance(new TestState.GradedAppearance(0,
+                ReviewScheduler.GRADE_AGAIN, newTiming(1000, 500), 2,
+                new GradeUndo(1L, true, null)));
+        testState.putGradedAppearance(new TestState.GradedAppearance(0,
+                ReviewScheduler.GRADE_AGAIN, newTiming(1200, 300), 2,
+                new GradeUndo(9L, true, null)));
+        TestState.GradedAppearance replaced = testState.getGradedAppearance(0);
+        assertEquals(ReviewScheduler.GRADE_AGAIN, replaced.grade);
+        assertEquals(2, replaced.requeuedPosition);
+        assertEquals(9L, replaced.undo.reviewLogId);
+        assertEquals(1200, replaced.timing.beforeRevealMs);
+        assertEquals(300, replaced.timing.afterRevealMs);
     }
 }

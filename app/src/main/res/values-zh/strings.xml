@@ -150,6 +150,7 @@
     <string name="test_mode_mcq_desc">从牌组中其他卡牌生成的选项里选出正确答案。</string>
     <string name="mcq_choose_answer">请选择答案</string>
     <string name="mcq_tap_next_to_continue">点按“下一个”继续</string>
+    <string name="already_graded">已评分 – 重新评分将替换原评分</string>
     <string name="suspend_card">暂停</string>
     <string name="unsuspend_card">取消暂停</string>
     <string name="card_suspended">已暂停</string>

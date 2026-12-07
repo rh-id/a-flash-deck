@@ -149,6 +149,7 @@
     <string name="test_mode_mcq_desc">Pilih jawaban yang benar dari opsi yang dibuat dari kartu lain di dek.</string>
     <string name="mcq_choose_answer">Pilih sebuah jawaban</string>
     <string name="mcq_tap_next_to_continue">Ketuk SELANJUTNYA untuk melanjutkan</string>
+    <string name="already_graded">Sudah dinilai – nilai lagi untuk menggantinya</string>
     <string name="suspend_card">Tangguhkan</string>
     <string name="unsuspend_card">Batalkan penangguhan</string>
     <string name="card_suspended">Ditangguhkan</string>

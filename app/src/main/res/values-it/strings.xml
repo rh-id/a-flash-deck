@@ -149,6 +149,7 @@
     <string name="test_mode_mcq_desc">Scegli la risposta corretta tra le opzioni generate dalle altre carte del mazzo.</string>
     <string name="mcq_choose_answer">Scegli una risposta</string>
     <string name="mcq_tap_next_to_continue">Tocca SUCCESSIVO per continuare</string>
+    <string name="already_graded">Già valutata – valuta di nuovo per sostituirla</string>
     <string name="suspend_card">Sospendi</string>
     <string name="unsuspend_card">Riattiva</string>
     <string name="card_suspended">Sospesa</string>

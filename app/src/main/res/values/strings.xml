@@ -165,6 +165,7 @@
     <string name="test_mode_mcq_desc">Pick the correct answer from options generated from the other cards of the deck.</string>
     <string name="mcq_choose_answer">Choose an answer</string>
     <string name="mcq_tap_next_to_continue">Tap NEXT to continue</string>
+    <string name="already_graded">Already graded – grade again to replace it</string>
     <string name="suspend_card">Suspend</string>
     <string name="unsuspend_card">Unsuspend</string>
     <string name="card_suspended">Suspended</string>

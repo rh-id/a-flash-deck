@@ -149,6 +149,7 @@
     <string name="test_mode_mcq_desc">Veldu rétt svarið úr valkostum sem gerðir eru úr öðrum kortum spjaldsins.</string>
     <string name="mcq_choose_answer">Veldu svar</string>
     <string name="mcq_tap_next_to_continue">Ýttu á NÆSTA til að halda áfram</string>
+    <string name="already_graded">Þegar einkunn gefin – gefðu nýja til að skipta um hana</string>
     <string name="suspend_card">Setja í bið</string>
     <string name="unsuspend_card">Taka úr bið</string>
     <string name="card_suspended">Í bið</string>

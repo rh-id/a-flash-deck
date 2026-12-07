@@ -35,6 +35,15 @@ public abstract class ReviewLogDao {
     @Insert
     public abstract long insertReviewLog(ReviewLog reviewLog);
 
+    /**
+     * Deletes the single review log entry with the given id, used to undo
+     * one applied grade when a regrade replaces it
+     *
+     * @return the number of deleted rows (0 or 1)
+     */
+    @Query("DELETE FROM review_log WHERE id = :id")
+    public abstract int deleteById(long id);
+
     @Query("DELETE FROM review_log WHERE card_id = :cardId")
     public abstract int deleteByCardId(long cardId);
 

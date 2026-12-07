@@ -149,6 +149,7 @@
     <string name="test_mode_mcq_desc">Wähle die richtige Antwort aus Optionen, die aus den anderen Karten des Decks erzeugt werden.</string>
     <string name="mcq_choose_answer">Wähle eine Antwort</string>
     <string name="mcq_tap_next_to_continue">Tippe auf WEITER, um fortzufahren</string>
+    <string name="already_graded">Bereits bewertet – bewerte erneut, um sie zu ersetzen</string>
     <string name="suspend_card">Aussetzen</string>
     <string name="unsuspend_card">Wieder einsetzen</string>
     <string name="card_suspended">Ausgesetzt</string>

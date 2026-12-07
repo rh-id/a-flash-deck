@@ -149,6 +149,7 @@
     <string name="test_mode_mcq_desc">Vel riktig svar blant alternativ laga frå dei andre korta i kortstokken.</string>
     <string name="mcq_choose_answer">Vel eit svar</string>
     <string name="mcq_tap_next_to_continue">Trykk NESTE for å halde fram</string>
+    <string name="already_graded">Allereie vurdert – vurder på nytt for å erstatte</string>
     <string name="suspend_card">Sett på pause</string>
     <string name="unsuspend_card">Gjenoppta</string>
     <string name="card_suspended">Pausa</string>

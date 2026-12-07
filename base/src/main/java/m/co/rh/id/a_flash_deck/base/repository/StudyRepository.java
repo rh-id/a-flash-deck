@@ -27,13 +27,16 @@ import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.dao.CardReviewStateDao;
+import m.co.rh.id.a_flash_deck.base.dao.ReviewLogDao;
 import m.co.rh.id.a_flash_deck.base.dao.StudyDao;
 import m.co.rh.id.a_flash_deck.base.entity.Card;
 import m.co.rh.id.a_flash_deck.base.entity.CardReviewState;
 import m.co.rh.id.a_flash_deck.base.entity.ReviewLog;
 import m.co.rh.id.a_flash_deck.base.model.FsrsScheduler;
 import m.co.rh.id.a_flash_deck.base.model.FsrsParams;
+import m.co.rh.id.a_flash_deck.base.model.GradeUndo;
 import m.co.rh.id.a_flash_deck.base.model.ReviewScheduler;
+import m.co.rh.id.a_flash_deck.base.model.ReviewStateSnapshot;
 import m.co.rh.id.a_flash_deck.base.model.SchedulerMode;
 import m.co.rh.id.a_flash_deck.base.room.AppDatabase;
 
@@ -46,14 +49,17 @@ public class StudyRepository {
     private AppDatabase mAppDatabase;
     private StudyDao mStudyDao;
     private CardReviewStateDao mReviewStateDao;
+    private final ReviewLogDao mReviewLogDao;
     private AppSharedPreferences mAppSharedPreferences;
 
     public StudyRepository(AppDatabase appDatabase, StudyDao studyDao,
                            CardReviewStateDao reviewStateDao,
+                           ReviewLogDao reviewLogDao,
                            AppSharedPreferences appSharedPreferences) {
         mAppDatabase = appDatabase;
         mStudyDao = studyDao;
         mReviewStateDao = reviewStateDao;
+        mReviewLogDao = reviewLogDao;
         mAppSharedPreferences = appSharedPreferences;
     }
 
@@ -75,34 +81,138 @@ public class StudyRepository {
      * review counts, streak and retention.
      * The find-or-create-and-schedule runs in a transaction so a concurrent
      * suspend cannot interleave between the read and the upsert.
+     *
+     * @return the undo payload of the applied grade; its
+     * reviewStateRowIsNew is true when the card had no review state row
+     * before this grade (the snapshot is then null since there was nothing
+     * to capture). Carry it in the test state so a later regrade of the
+     * same card appearance can replace this grade atomically via
+     * {@link #regrade}
      */
-    public void applyGrade(long cardId, long deckId, int grade, Date now,
-                           long timeBeforeRevealMs, long timeAfterRevealMs,
-                           boolean reversed) {
-        mAppDatabase.runInTransaction(() -> {
-            CardReviewState cardReviewState = mReviewStateDao.findByCardId(cardId);
-            if (cardReviewState == null) {
-                cardReviewState = ReviewScheduler.newCardReviewState(cardId);
-            }
-            int schedulerMode = mAppSharedPreferences.getSchedulerMode();
-            double desiredRetention = mAppSharedPreferences.getDesiredRetention();
-            FsrsScheduler.schedule(cardReviewState, grade, now, desiredRetention);
-            ReviewScheduler.schedule(cardReviewState, grade, now);
-            if (schedulerMode == SchedulerMode.FSRS) {
-                cardReviewState.dueDateTime = FsrsScheduler.computeDueDate(
-                        cardReviewState, grade, now, desiredRetention);
-            }
-            mReviewStateDao.insertReviewState(cardReviewState);
-            ReviewLog reviewLog = new ReviewLog();
-            reviewLog.cardId = cardId;
-            reviewLog.deckId = deckId;
-            reviewLog.grade = grade;
-            reviewLog.createdDateTime = new Date(now.getTime());
-            reviewLog.timeBeforeRevealMs = timeBeforeRevealMs;
-            reviewLog.timeAfterRevealMs = timeAfterRevealMs;
-            reviewLog.reversed = reversed;
-            mAppDatabase.reviewLogDao().insertReviewLog(reviewLog);
+    public GradeUndo applyGrade(long cardId, long deckId, int grade, Date now,
+                                long timeBeforeRevealMs, long timeAfterRevealMs,
+                                boolean reversed) {
+        return mAppDatabase.runInTransaction(() ->
+                applyGradeInTransaction(cardId, deckId, grade, now,
+                        timeBeforeRevealMs, timeAfterRevealMs, reversed));
+    }
+
+    /**
+     * Replaces a previously applied grade atomically: undoes the previous
+     * grade (deletes its review log row and restores the review state it
+     * was built on) and then schedules the new grade, all inside ONE Room
+     * transaction so the review state, the review log and the schedulers
+     * can never observe a half-applied undo.
+     * <p>
+     * Undo rules: when the previous grade created the card's review state
+     * row (reviewStateRowIsNew), the row is deleted so the regrade treats
+     * the card as new again (a suspend read on that row before the delete
+     * is carried into the recreated row); otherwise the pre-grade snapshot
+     * is restored onto the current row. Either way a suspend that happened
+     * between the grade and this regrade is kept, while the scheduling
+     * state itself rolls back (FSRS stability and difficulty are not
+     * re-derivable, hence the snapshot).
+     * The new grade then runs the exact same apply sequence as
+     * {@link #applyGrade} and its fresh undo payload is returned, so grades
+     * can be replaced repeatedly (e.g. regrading the same card appearance
+     * several times after navigating back).
+     *
+     * @param previous the undo payload of the grade to replace, as returned
+     * by the applyGrade/regrade call that recorded it
+     * @return the undo payload of the newly applied grade
+     */
+    public GradeUndo regrade(long cardId, long deckId, int grade, Date now,
+                             long timeBeforeRevealMs, long timeAfterRevealMs,
+                             boolean reversed, GradeUndo previous) {
+        return mAppDatabase.runInTransaction(() -> {
+            undoPreviousGrade(cardId, previous);
+            return applyGradeInTransaction(cardId, deckId, grade, now,
+                    timeBeforeRevealMs, timeAfterRevealMs, reversed);
         });
+    }
+
+    /**
+     * Undoes a previous grade in place (must run inside a transaction):
+     * deletes the review log row the grade appended and rolls the review
+     * state row back to its pre-grade snapshot, preserving the suspended
+     * flag currently persisted (see {@link #regrade})
+     */
+    private void undoPreviousGrade(long cardId, GradeUndo previous) {
+        // Linear-undo limitation (accepted, inherent to the position-based
+        // design): regrading an EARLIER appearance of a card discards the
+        // scheduler effect of any LATER grade of the same card (e.g. a
+        // graded AGAIN duplicate) — in both branches the review state rolls
+        // back to before the regraded grade. That later grade's review_log
+        // row survives, so the log and the review state can diverge for
+        // such a card.
+        mReviewLogDao.deleteById(previous.reviewLogId);
+        if (previous.reviewStateRowIsNew) {
+            // the previous grade created the row, remove whatever exists so
+            // the regrade starts from a clean new-card state
+            CardReviewState row = mReviewStateDao.findByCardId(cardId);
+            mReviewStateDao.deleteByCardId(cardId);
+            // keep a suspend that happened between grade and regrade: the
+            // row goes away with the undo, but the flag is carried into the
+            // recreated (otherwise fresh) row, so the grade-apply below
+            // finds it again and stays consistent for future regrades
+            if (row != null && row.suspended) {
+                CardReviewState recreatedRow = ReviewScheduler.newCardReviewState(cardId);
+                recreatedRow.suspended = true;
+                mReviewStateDao.insertReviewState(recreatedRow);
+            }
+        } else if (previous.previousState != null) {
+            CardReviewState row = mReviewStateDao.findByCardId(cardId);
+            if (row != null) {
+                // keep the suspend that is currently persisted, not the one
+                // from the snapshot: a suspend between grade and regrade
+                // must survive the restore
+                boolean suspendedBeforeRestore = row.suspended;
+                previous.previousState.restoreInto(row);
+                row.suspended = suspendedBeforeRestore;
+                mReviewStateDao.insertReviewState(row);
+            }
+            // row already gone (e.g. deck/card deletion): nothing to
+            // restore, the grade-apply below recreates a fresh row
+        }
+    }
+
+    /**
+     * The transaction body shared by {@link #applyGrade} and
+     * {@link #regrade}: snapshots the current review state (when a row
+     * exists), runs the dual scheduler write and appends the review log
+     * entry
+     */
+    private GradeUndo applyGradeInTransaction(long cardId, long deckId, int grade, Date now,
+                                              long timeBeforeRevealMs, long timeAfterRevealMs,
+                                              boolean reversed) {
+        CardReviewState cardReviewState = mReviewStateDao.findByCardId(cardId);
+        // capture the pre-grade state BEFORE any scheduler mutates the row,
+        // the snapshot is the only way back once stability/difficulty are
+        // overwritten
+        boolean rowIsNew = cardReviewState == null;
+        ReviewStateSnapshot snapshot = rowIsNew ? null : ReviewStateSnapshot.of(cardReviewState);
+        if (cardReviewState == null) {
+            cardReviewState = ReviewScheduler.newCardReviewState(cardId);
+        }
+        int schedulerMode = mAppSharedPreferences.getSchedulerMode();
+        double desiredRetention = mAppSharedPreferences.getDesiredRetention();
+        FsrsScheduler.schedule(cardReviewState, grade, now, desiredRetention);
+        ReviewScheduler.schedule(cardReviewState, grade, now);
+        if (schedulerMode == SchedulerMode.FSRS) {
+            cardReviewState.dueDateTime = FsrsScheduler.computeDueDate(
+                    cardReviewState, grade, now, desiredRetention);
+        }
+        mReviewStateDao.insertReviewState(cardReviewState);
+        ReviewLog reviewLog = new ReviewLog();
+        reviewLog.cardId = cardId;
+        reviewLog.deckId = deckId;
+        reviewLog.grade = grade;
+        reviewLog.createdDateTime = new Date(now.getTime());
+        reviewLog.timeBeforeRevealMs = timeBeforeRevealMs;
+        reviewLog.timeAfterRevealMs = timeAfterRevealMs;
+        reviewLog.reversed = reversed;
+        long reviewLogId = mReviewLogDao.insertReviewLog(reviewLog);
+        return new GradeUndo(reviewLogId, rowIsNew, snapshot);
     }
 
     /**
@@ -133,7 +243,7 @@ public class StudyRepository {
                 }
                 Map<Long, ReviewLog> latestLogByCardId = new HashMap<>();
                 for (ReviewLog reviewLog
-                        : mAppDatabase.reviewLogDao().findLatestReviewLogs()) {
+                        : mReviewLogDao.findLatestReviewLogs()) {
                     latestLogByCardId.put(reviewLog.cardId, reviewLog);
                 }
                 for (CardReviewState reviewState : reviewStates) {

@@ -149,6 +149,7 @@
     <string name="test_mode_mcq_desc">Choisissez la bonne réponse parmi les options générées à partir des autres cartes du paquet.</string>
     <string name="mcq_choose_answer">Choisissez une réponse</string>
     <string name="mcq_tap_next_to_continue">Appuyez sur SUIVANT pour continuer</string>
+    <string name="already_graded">Déjà notée – notez à nouveau pour la remplacer</string>
     <string name="suspend_card">Suspendre</string>
     <string name="unsuspend_card">Réactiver</string>
     <string name="card_suspended">Suspendu</string>

@@ -77,7 +77,7 @@ public class DatabaseProviderModule implements ProviderModule {
         providerRegistry.registerAsync(StudyRepository.class, () -> {
             AppDatabase db = provider.get(AppDatabase.class);
             return new StudyRepository(db, db.studyDao(), db.cardReviewStateDao(),
-                    provider.get(AppSharedPreferences.class));
+                    db.reviewLogDao(), provider.get(AppSharedPreferences.class));
         });
         providerRegistry.registerLazy(NotificationTimerDao.class, () ->
                 provider.get(AppDatabase.class).timerNotificationDao());

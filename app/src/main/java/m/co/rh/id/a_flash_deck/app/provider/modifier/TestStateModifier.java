@@ -49,6 +49,7 @@ import m.co.rh.id.a_flash_deck.base.entity.Card;
 import m.co.rh.id.a_flash_deck.base.entity.Deck;
 import m.co.rh.id.a_flash_deck.base.entity.Test;
 import m.co.rh.id.a_flash_deck.base.exception.ValidationException;
+import m.co.rh.id.a_flash_deck.base.model.GradeUndo;
 import m.co.rh.id.a_flash_deck.base.model.McqOptions;
 import m.co.rh.id.a_flash_deck.base.model.ReviewScheduler;
 import m.co.rh.id.a_flash_deck.base.model.TestEvent;
@@ -125,6 +126,19 @@ public class TestStateModifier {
     /**
      * Applies the given grade to the current card and records the answer in
      * the test state, a card graded AGAIN is requeued to the end of the test.
+     * <p>
+     * The grade is tracked per card appearance (by list position): when the
+     * current appearance was already graded (the user navigated back with
+     * PREVIOUS and grades again), the new grade REPLACES the old one — the
+     * session counts/elapsed are corrected via unrecordAnswer and the
+     * persisted grade is swapped atomically via
+     * {@link StudyRepository#regrade} (undo old review log row + review
+     * state, then schedule the new grade in one Room transaction), so no
+     * duplicate review log row and no double scheduler advance is left
+     * behind. Requeue rules on a regrade: a grade changing to AGAIN
+     * requeues the card, a grade changing away from AGAIN removes the
+     * pending duplicate (unless the duplicate was graded meanwhile), and
+     * AGAIN to AGAIN keeps the existing requeue.
      *
      * @return the updated test state, sessionComplete is true when the last
      * card was graded
@@ -140,22 +154,12 @@ public class TestStateModifier {
                 boolean cardExists = mCardDao.get().getCardByCardId(card.id) != null;
                 Date now = new Date();
                 if (cardExists) {
-                    TestState.AnswerTiming timing = testState.recordAnswer(grade, now.getTime());
-                    mStudyRepository.get().applyGrade(card.id, card.deckId, grade, now,
-                            timing.beforeRevealMs, timing.afterRevealMs, card.isReversed);
-                    boolean requeued = grade == ReviewScheduler.GRADE_AGAIN;
-                    if (requeued) {
-                        testState.requeueCurrentCard();
-                        // in MCQ mode, remember the shown distractors and drop
-                        // the used options so the re-show regenerates a fresh
-                        // non-repeating set
-                        if (testState.getTestMode() == TestMode.MULTIPLE_CHOICE) {
-                            McqOptions mcqOptions = testState.getMcqOptions(card.id);
-                            if (mcqOptions != null) {
-                                testState.stashPendingExclusions(card.id, mcqOptions.getDistractorCardIds());
-                                testState.removeMcqOptions(card.id);
-                            }
-                        }
+                    TestState.GradedAppearance existing =
+                            testState.getGradedAppearance(testState.getCurrentCardIndex());
+                    if (existing == null) {
+                        applyFreshGrade(testState, card, grade, now);
+                    } else {
+                        applyRegrade(testState, card, grade, now, existing);
                     }
                 }
                 // check BEFORE nextCard(): TestState.nextCard() no-ops on the last card
@@ -170,6 +174,94 @@ public class TestStateModifier {
                 return new GradeResult(testState, sessionComplete);
             }
         }).subscribeOn(Schedulers.from(mExecutorService.get()));
+    }
+
+    /**
+     * First grading of the current card appearance: records the answer,
+     * persists the grade, requeues the card on AGAIN and stores the graded
+     * appearance (with its undo payload) in the test state
+     */
+    private void applyFreshGrade(TestState testState, Card card, int grade, Date now) {
+        // capture the position before any requeue — requeueCurrentCard
+        // appends (it never shifts), but the graded position must be the
+        // index the card was shown at, so be explicit
+        int position = testState.getCurrentCardIndex();
+        TestState.AnswerTiming timing = testState.recordAnswer(grade, now.getTime());
+        GradeUndo undo = mStudyRepository.get().applyGrade(card.id, card.deckId, grade, now,
+                timing.beforeRevealMs, timing.afterRevealMs, card.isReversed);
+        int requeuedPosition = -1;
+        if (grade == ReviewScheduler.GRADE_AGAIN) {
+            requeuedPosition = requeueCurrentCardAndStashMcq(testState, card);
+        }
+        testState.putGradedAppearance(new TestState.GradedAppearance(
+                position, grade, timing, requeuedPosition, undo));
+    }
+
+    /**
+     * Re-grading of an already graded card appearance (reached via
+     * PREVIOUS): corrects the session bookkeeping (unrecord the old answer,
+     * record the new one), atomically replaces the persisted grade via
+     * {@link StudyRepository#regrade} and updates the tracked appearance,
+     * including the AGAIN requeue transitions described in
+     * {@link #gradeCurrentCard}
+     */
+    private void applyRegrade(TestState testState, Card card, int grade, Date now,
+                              TestState.GradedAppearance existing) {
+        int oldGrade = existing.grade;
+        // correct the session counters: exactly one grade per appearance
+        testState.unrecordAnswer(oldGrade, existing.timing);
+        TestState.AnswerTiming newTiming = testState.recordAnswer(grade, now.getTime());
+        // swap the persisted grade: undo of the old grade + apply of the new
+        // one run inside a single Room transaction
+        GradeUndo freshUndo = mStudyRepository.get().regrade(card.id, card.deckId, grade, now,
+                newTiming.beforeRevealMs, newTiming.afterRevealMs, card.isReversed,
+                existing.undo);
+        int requeuedPosition = existing.requeuedPosition;
+        if (grade == ReviewScheduler.GRADE_AGAIN) {
+            if (oldGrade != ReviewScheduler.GRADE_AGAIN) {
+                // newly requeued, the duplicate lands at the end of the list
+                requeuedPosition = requeueCurrentCardAndStashMcq(testState, card);
+            }
+            // AGAIN -> AGAIN: the duplicate from the earlier grade is still
+            // pending, keep its position
+        } else if (oldGrade == ReviewScheduler.GRADE_AGAIN) {
+            // no longer AGAIN: drop the pending duplicate so the session
+            // does not ask for the same card again; only removable while it
+            // was not graded meanwhile (it always sits above the current
+            // position, so removal never shifts this appearance)
+            if (existing.requeuedPosition != -1
+                    && testState.removeRequeuedDuplicate(existing.requeuedPosition)) {
+                // defensively drop the leftover distractor stash, the
+                // re-show it was stashed for is gone; the MCQ options of
+                // the card on screen stay untouched (they show the graded
+                // answer)
+                testState.consumePendingExclusions(card.id);
+                requeuedPosition = -1;
+            }
+            // when the duplicate was already graded elsewhere, retain the
+            // old requeued position — its grade stays in place
+        }
+        testState.putGradedAppearance(new TestState.GradedAppearance(
+                existing.position, grade, newTiming, requeuedPosition, freshUndo));
+    }
+
+    /**
+     * Appends the current card to the end of the test (AGAIN requeue) and,
+     * in MCQ mode, remembers the shown distractors and drops the used
+     * options so the re-show regenerates a fresh non-repeating set.
+     *
+     * @return the list position the card was requeued to (the last element)
+     */
+    private int requeueCurrentCardAndStashMcq(TestState testState, Card card) {
+        testState.requeueCurrentCard();
+        if (testState.getTestMode() == TestMode.MULTIPLE_CHOICE) {
+            McqOptions mcqOptions = testState.getMcqOptions(card.id);
+            if (mcqOptions != null) {
+                testState.stashPendingExclusions(card.id, mcqOptions.getDistractorCardIds());
+                testState.removeMcqOptions(card.id);
+            }
+        }
+        return testState.getTotalCards() - 1;
     }
 
     public Single<Optional<TestState>> stopActiveTest() {
