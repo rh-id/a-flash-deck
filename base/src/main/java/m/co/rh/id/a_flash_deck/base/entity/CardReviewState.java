@@ -50,6 +50,11 @@ import m.co.rh.id.a_flash_deck.base.room.converter.Converter;
  */
 @Entity(tableName = "card_review_state")
 public class CardReviewState implements Serializable {
+    // pinned so any future Java-serialization of this entity stays
+    // compatible across releases (e.g. carried inside a serializable
+    // payload like the notification Undo extra's GradeUndo chain); Room
+    // persistence itself does not use this UID
+    private static final long serialVersionUID = 1L;
 
     /**
      * Card ID that refers to Card.id

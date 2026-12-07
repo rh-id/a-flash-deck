@@ -52,7 +52,17 @@ public class AppProviderModule implements ProviderModule {
 
         providerRegistry.registerPool(IStatefulViewProvider.class, () -> new StatefulViewProvider(provider));
         providerRegistry.registerLazy(TestStateModifier.class, () -> new TestStateModifier(provider));
-        providerRegistry.registerAsync(AppNotificationHandler.class, () -> new AppNotificationHandler(provider));
+        // eager (registerAsync), and right after construction the handler
+        // kicks off reconcileStaleNotifications(): stale android_notification
+        // rows are swept once at app start, before any timer notification can
+        // be posted. The sweep runs on the shared executor under the handler's
+        // own lock, which makes it mutually exclusive with post/grade and thus
+        // closes the insert-before-notify race; nothing blocks construction.
+        providerRegistry.registerAsync(AppNotificationHandler.class, () -> {
+            AppNotificationHandler appNotificationHandler = new AppNotificationHandler(provider);
+            appNotificationHandler.reconcileStaleNotifications();
+            return appNotificationHandler;
+        });
         providerRegistry.registerAsync(AppShortcutHandler.class, () -> new AppShortcutHandler(provider));
         providerRegistry.registerLazy(AnkiImporter.class, () -> new AnkiImporter(provider));
         providerRegistry.registerLazy(AnkiExporter.class, () -> new AnkiExporter(provider));

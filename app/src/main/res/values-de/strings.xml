@@ -95,6 +95,7 @@
     <string name="notification_name_notification_timer">Benachrichtigungstimer</string>
     <string name="notification_description_notification_timer">Benachrichtigt ausgewählte Karten zum Testen</string>
     <string name="notification_title_flash_question">Schnellfrage</string>
+    <string name="notification_answer_title">Antwort</string>
     <string name="deck_is_required">Kartensatz ist erforderlich</string>
     <string name="title_notification_timers">Benachrichtigungstimer</string>
     <string name="edit">Bearbeiten</string>
@@ -135,6 +136,8 @@
     <string name="grade_hard">Schwer</string>
     <string name="grade_good">Gut</string>
     <string name="grade_easy">Leicht</string>
+    <string name="undo">Rückgängig</string>
+    <string name="done">Fertig</string>
     <string name="grade_hint">Wie gut wussten Sie es?</string>
     <string name="test_complete">Test abgeschlossen!</string>
     <string name="test_summary_total">Antworten gesamt: %1$d</string>

@@ -95,6 +95,7 @@
     <string name="notification_name_notification_timer">Tilkynningartímamælir</string>
     <string name="notification_description_notification_timer">Tilkynna völd spjöld til að prófa þig</string>
     <string name="notification_title_flash_question">Fljótleg spurning</string>
+    <string name="notification_answer_title">Svar</string>
     <string name="deck_is_required">Spjöld er nauðsynlegt</string>
     <string name="title_notification_timers">Tilkynningartímamælir</string>
     <string name="edit">Breyta</string>
@@ -135,6 +136,8 @@
     <string name="grade_hard">Erfitt</string>
     <string name="grade_good">Gott</string>
     <string name="grade_easy">Auðvelt</string>
+    <string name="undo">Afturkalla</string>
+    <string name="done">Lokið</string>
     <string name="grade_hint">Hversu vel vissir þú það?</string>
     <string name="test_complete">Prófi lokið!</string>
     <string name="test_summary_total">Svör alls: %1$d</string>

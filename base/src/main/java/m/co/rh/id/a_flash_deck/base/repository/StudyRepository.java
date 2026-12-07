@@ -132,6 +132,47 @@ public class StudyRepository {
     }
 
     /**
+     * Undoes a previously applied grade from outside the test flow (e.g.
+     * the Undo action on the notification-shade answer-reveal follow-up),
+     * guarded so only the card's LATEST grade can be undone. The undo is
+     * rejected (returns false without touching anything) when the card's
+     * latest review log entry is not the one the given undo payload points
+     * at — i.e. a newer grade exists (the user regraded the card in-app
+     * meanwhile) or the card has no review log at all.
+     * <p>
+     * The guard deliberately runs INSIDE the same Room transaction as the
+     * undo: in-app grading does not take the notification handler's lock,
+     * so Room's transaction (single write connection) is the only
+     * serialization between a concurrent in-app grade and this undo — a
+     * guard outside the transaction would be a check-then-act race that
+     * could delete a review_log row appended after the guard read and then
+     * roll the review state back over it, silently corrupting history.
+     * <p>
+     * The undo itself follows the {@link #regrade} rules: the grade's
+     * review_log row is deleted and the review state rolls back to its
+     * pre-grade snapshot (or, when the grade created the lazily created
+     * row, the row is deleted — a suspend that happened after the grade is
+     * kept by carrying it into the recreated fresh row).
+     *
+     * @param cardId   the graded card
+     * @param previous the undo payload captured when the grade was applied,
+     *                 as returned by {@link #applyGrade}
+     * @return true when the grade was undone, false when it was no longer
+     * the card's latest grade (nothing is modified then)
+     */
+    public boolean undoGrade(long cardId, GradeUndo previous) {
+        return mAppDatabase.runInTransaction(() -> {
+            ReviewLog latestLog = mReviewLogDao.findLatestReviewLogByCardId(cardId);
+            if (latestLog == null || latestLog.id == null
+                    || latestLog.id != previous.reviewLogId) {
+                return false;
+            }
+            undoPreviousGrade(cardId, previous);
+            return true;
+        });
+    }
+
+    /**
      * Undoes a previous grade in place (must run inside a transaction):
      * deletes the review log row the grade appended and rolls the review
      * state row back to its pre-grade snapshot, preserving the suspended

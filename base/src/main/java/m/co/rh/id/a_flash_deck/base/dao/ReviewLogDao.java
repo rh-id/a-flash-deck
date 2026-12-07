@@ -64,6 +64,15 @@ public abstract class ReviewLogDao {
     public abstract List<ReviewLog> findLatestReviewLogs();
 
     /**
+     * @return the latest review log entry of the given card, or null when
+     * the card has no entry yet; MAX(id) semantics consistent with
+     * {@link #findLatestReviewLogs()}, used to guard which grade can still
+     * be undone
+     */
+    @Query("SELECT * FROM review_log WHERE card_id = :cardId ORDER BY id DESC LIMIT 1")
+    public abstract ReviewLog findLatestReviewLogByCardId(long cardId);
+
+    /**
      * @return latest review time in epoch ms of every card that has at
      * least one review strictly before the given epoch ms timestamp; the
      * GROUP BY collapses the matching rows to one row per card. To use

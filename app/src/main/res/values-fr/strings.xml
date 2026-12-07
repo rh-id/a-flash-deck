@@ -95,6 +95,7 @@
     <string name="notification_name_notification_timer">Minuteur de notification</string>
     <string name="notification_description_notification_timer">Notifie les cartes sélectionnées pour vous tester</string>
     <string name="notification_title_flash_question">Question flash</string>
+    <string name="notification_answer_title">Réponse</string>
     <string name="deck_is_required">Le paquet est requis</string>
     <string name="title_notification_timers">Minuteries de notification</string>
     <string name="edit">Modifier</string>
@@ -135,6 +136,8 @@
     <string name="grade_hard">Difficile</string>
     <string name="grade_good">Bien</string>
     <string name="grade_easy">Facile</string>
+    <string name="undo">Annuler</string>
+    <string name="done">Terminé</string>
     <string name="grade_hint">À quel point le saviez-vous ?</string>
     <string name="test_complete">Test terminé !</string>
     <string name="test_summary_total">Réponses au total : %1$d</string>

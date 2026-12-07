@@ -20,6 +20,7 @@ package m.co.rh.id.a_flash_deck.base.repository;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import m.co.rh.id.a_flash_deck.base.dao.AndroidNotificationDao;
@@ -42,7 +43,11 @@ public class AndroidNotificationRepository {
 
         mRequestIdKey = SHARED_PREFERENCES_NAME
                 + ".requestId";
-        mRequestId = new AtomicInteger(mSharedPreferences.getInt(mRequestIdKey, 0));
+        // requestId starts at 1, never 0: the timer group summary posts at
+        // GROUP_SUMMARY_ID_NOTIFICATION_TIMER (0) under the same tag
+        // GROUP_KEY_NOTIFICATION_TIMER, so a child posted at requestId 0 is
+        // replaced by that summary and never shows its body or grade actions
+        mRequestId = new AtomicInteger(mSharedPreferences.getInt(mRequestIdKey, 1));
     }
 
     public synchronized AndroidNotification findByRequestId(int requestId) {
@@ -53,12 +58,23 @@ public class AndroidNotificationRepository {
         return mAndroidNotificationDao.findByGroupTagAndRefId(groupKey, refId);
     }
 
+    public synchronized List<AndroidNotification> getAll() {
+        return mAndroidNotificationDao.getAll();
+    }
+
     public synchronized long countByGroupKey(String groupKey) {
         return mAndroidNotificationDao.countByGroupKey(groupKey);
     }
 
     public synchronized void insertNotification(AndroidNotification androidNotification) {
-        androidNotification.requestId = mRequestId.getAndIncrement();
+        int requestId = mRequestId.getAndIncrement();
+        if (requestId == 0) {
+            // pre-fix installs can still have 0 stored (fresh counter, no
+            // post yet): skip the colliding id; the bumped counter is
+            // persisted below so 0 never comes back
+            requestId = mRequestId.getAndIncrement();
+        }
+        androidNotification.requestId = requestId;
         androidNotification.id = mAndroidNotificationDao.insert(androidNotification);
         mSharedPreferences.edit().putInt(mRequestIdKey, mRequestId.get())
                 .commit();

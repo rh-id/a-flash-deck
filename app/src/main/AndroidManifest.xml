@@ -68,6 +68,9 @@
             android:name=".app.receiver.NotificationGradeReceiver"
             android:exported="false" />
         <receiver
+            android:name=".app.receiver.NotificationUndoGradeReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".app.receiver.NotificationPlayVoiceReceiver"
             android:exported="false" />
         <receiver

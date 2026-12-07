@@ -22,6 +22,8 @@ import androidx.room.Delete;
 import androidx.room.Insert;
 import androidx.room.Query;
 
+import java.util.List;
+
 import m.co.rh.id.a_flash_deck.base.entity.AndroidNotification;
 
 /**
@@ -42,6 +44,14 @@ public abstract class AndroidNotificationDao {
 
     @Query("SELECT COUNT(id) FROM android_notification WHERE group_key=:groupKey")
     public abstract long countByGroupKey(String groupKey);
+
+    /**
+     * @return every stored notification record, used by the app-start
+     * stale-row sweep to reconcile the table against the actually posted
+     * system notifications
+     */
+    @Query("SELECT * FROM android_notification")
+    public abstract List<AndroidNotification> getAll();
 
     @Query("DELETE FROM android_notification WHERE request_id = :requestId")
     public abstract void deleteByRequestId(int requestId);

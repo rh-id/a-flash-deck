@@ -95,6 +95,7 @@
     <string name="notification_name_notification_timer">Timer da notificaziun</string>
     <string name="notification_description_notification_timer">Notifitgar las cartas tschernidas per testar ti</string>
     <string name="notification_title_flash_question">Dumonda da glim</string>
+    <string name="notification_answer_title">Resposta</string>
     <string name="deck_is_required">Il pachet è necessari</string>
     <string name="title_notification_timers">Timers da notificaziun</string>
     <string name="edit">Modifitgar</string>
@@ -135,6 +136,8 @@
     <string name="grade_hard">Difficil</string>
     <string name="grade_good">Bain</string>
     <string name="grade_easy">Facil</string>
+    <string name="undo">Revocar</string>
+    <string name="done">Finì</string>
     <string name="grade_hint">Co bain has ti savì quai?</string>
     <string name="test_complete">Test terminà!</string>
     <string name="test_summary_total">Respostas en total: %1$d</string>
