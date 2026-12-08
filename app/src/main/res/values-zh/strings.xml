@@ -90,6 +90,8 @@
     <string name="use_dynamic_colors">使用系统颜色（Material You）</string>
     <string name="notification_time_description">设置您希望接收通知的时间</string>
     <string name="notification_time_title">通知时间（ %1$s ~ %2$s ）</string>
+    <string name="notification_time_title_overnight">通知时间（ %1$s ~ %2$s，次日 ）</string>
+    <string name="notification_time_title_all_day">通知时间（ 全天 ）</string>
     <string name="title_start_time">开始时间</string>
     <string name="title_end_time">结束时间</string>
     <string name="notification_time_updated">通知时间已更新</string>

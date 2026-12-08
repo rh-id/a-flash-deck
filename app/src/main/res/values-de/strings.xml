@@ -89,6 +89,8 @@
     <string name="use_dynamic_colors">Systemfarben verwenden (Material You)</string>
     <string name="notification_time_description">Einrichten, wann Sie Benachrichtigungen erhalten möchten</string>
     <string name="notification_time_title">Benachrichtigungszeit ( %1$s ~ %2$s )</string>
+    <string name="notification_time_title_overnight">Benachrichtigungszeit ( %1$s ~ %2$s, nächster Tag )</string>
+    <string name="notification_time_title_all_day">Benachrichtigungszeit ( Ganztägig )</string>
     <string name="title_start_time">Startzeit</string>
     <string name="title_end_time">Endzeit</string>
     <string name="notification_time_updated">Benachrichtigungszeit aktualisiert</string>

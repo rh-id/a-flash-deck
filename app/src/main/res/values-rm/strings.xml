@@ -89,6 +89,8 @@
     <string name="use_dynamic_colors">Utilisar las colurs dal sistem (Material You)</string>
     <string name="notification_time_description">Configura cura che ti vuls retschaiver notificaziuns</string>
     <string name="notification_time_title">Temp da notificaziun ( %1$s ~ %2$s )</string>
+    <string name="notification_time_title_overnight">Temp da notificaziun ( %1$s ~ %2$s, proxim di )</string>
+    <string name="notification_time_title_all_day">Temp da notificaziun ( Tut il di )</string>
     <string name="title_start_time">Temp da cumenzament</string>
     <string name="title_end_time">Temp da finiziun</string>
     <string name="notification_time_updated">Temp da notificaziun actualisà</string>

@@ -41,6 +41,7 @@ import m.co.rh.id.a_flash_deck.base.dao.CardDao;
 import m.co.rh.id.a_flash_deck.base.dao.NotificationTimerDao;
 import m.co.rh.id.a_flash_deck.base.entity.Card;
 import m.co.rh.id.a_flash_deck.base.entity.NotificationTimer;
+import m.co.rh.id.a_flash_deck.base.model.NotificationTimeWindow;
 import m.co.rh.id.alogger.ILogger;
 import m.co.rh.id.aprovider.Provider;
 
@@ -79,7 +80,7 @@ public class NotificationTimerWorker extends Worker {
             iLogger.d(TAG, "Notification timer not found: " + notificationTimerId);
             return Result.success();
         }
-        if (currentLocalTime.isBefore(startLocalTime) || currentLocalTime.isAfter(endLocalTime)) {
+        if (!NotificationTimeWindow.isWithin(currentLocalTime, startLocalTime, endLocalTime)) {
             iLogger
                     .d(TAG, "Notification timer " + notificationTimer.name + " is outside notification time config");
             return Result.success();

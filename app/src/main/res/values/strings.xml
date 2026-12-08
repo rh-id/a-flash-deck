@@ -89,6 +89,8 @@
     <string name="use_dynamic_colors">Use system colors (Material You)</string>
     <string name="notification_time_description">Setup when you want to receive notification</string>
     <string name="notification_time_title">Notification time ( %1$s ~ %2$s )</string>
+    <string name="notification_time_title_overnight">Notification time ( %1$s ~ %2$s, next day )</string>
+    <string name="notification_time_title_all_day">Notification time ( All day )</string>
     <string name="title_start_time">Start Time</string>
     <string name="title_end_time">End Time</string>
     <string name="notification_time_updated">Notification time updated</string>

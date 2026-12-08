@@ -89,6 +89,8 @@
     <string name="use_dynamic_colors">Kasuta süsteemi värve (Material You)</string>
     <string name="notification_time_description">Seadke, millal soovite teavitust saada</string>
     <string name="notification_time_title">Teavitusaeg ( %1$s ~ %2$s )</string>
+    <string name="notification_time_title_overnight">Teavitusaeg ( %1$s ~ %2$s, järgmine päev )</string>
+    <string name="notification_time_title_all_day">Teavitusaeg ( Kogu päev )</string>
     <string name="title_start_time">Algusaeg</string>
     <string name="title_end_time">Lõpuaeg</string>
     <string name="notification_time_updated">Teavitusaeg uuendatud</string>

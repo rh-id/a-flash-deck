@@ -89,6 +89,8 @@
     <string name="use_dynamic_colors">Bruk systemfargene (Material You)</string>
     <string name="notification_time_description">Sett opp når du vil motta varsling</string>
     <string name="notification_time_title">Varslingstid ( %1$s ~ %2$s )</string>
+    <string name="notification_time_title_overnight">Varslingstid ( %1$s ~ %2$s, neste dag )</string>
+    <string name="notification_time_title_all_day">Varslingstid ( Hele dagen )</string>
     <string name="title_start_time">Starttid</string>
     <string name="title_end_time">Sluttid</string>
     <string name="notification_time_updated">Varslingstid oppdatert</string>

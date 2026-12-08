@@ -26,11 +26,14 @@ import android.widget.TextView;
 import java.io.Serializable;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
+import java.time.LocalTime;
+import java.util.Date;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import m.co.rh.id.a_flash_deck.R;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.constants.Routes;
+import m.co.rh.id.a_flash_deck.base.model.NotificationTimeWindow;
 import m.co.rh.id.a_flash_deck.base.provider.IStatefulViewProvider;
 import m.co.rh.id.a_flash_deck.base.provider.navigator.CommonNavConfig;
 import m.co.rh.id.a_flash_deck.base.provider.notifier.NotificationTimeChangeNotifier;
@@ -66,10 +69,10 @@ public class NotificationTimeMenuSV extends StatefulView<Activity> implements Vi
         mSvProvider = mProvider.get(IStatefulViewProvider.class);
         View view = activity.getLayoutInflater().inflate(R.layout.menu_notification_time, container, false);
         AppSharedPreferences appSharedPreferences = mSvProvider.get(AppSharedPreferences.class);
-        String startTime = mTimeFormat.format(appSharedPreferences.getNotificationStartTime());
-        String endTime = mTimeFormat.format(appSharedPreferences.getNotificationEndTime());
         TextView titleText = view.findViewById(R.id.text_title);
-        titleText.setText(activity.getString(R.string.notification_time_title, startTime, endTime));
+        titleText.setText(formatTitle(activity,
+                appSharedPreferences.getNotificationStartTime(),
+                appSharedPreferences.getNotificationEndTime()));
         View containerMenu = view.findViewById(R.id.container_menu);
         containerMenu.setOnClickListener(this);
         mSvProvider.get(RxDisposer.class)
@@ -78,14 +81,28 @@ public class NotificationTimeMenuSV extends StatefulView<Activity> implements Vi
                                 .getStartEndDateFlow().observeOn(AndroidSchedulers.mainThread())
                                 .subscribe(dateDateEntry -> {
                                     Context context = mSvProvider.getContext();
-                                    String startTimeChange = mTimeFormat.format(dateDateEntry.getKey());
-                                    String endTimeChange = mTimeFormat.format(dateDateEntry.getValue());
-                                    titleText.setText(context
-                                            .getString(R.string.notification_time_title, startTimeChange, endTimeChange));
+                                    titleText.setText(formatTitle(context,
+                                            dateDateEntry.getKey(),
+                                            dateDateEntry.getValue()));
                                     mSvProvider.get(ILogger.class)
                                             .i(TAG, context.getString(R.string.notification_time_updated));
                                 }));
         return view;
+    }
+
+    private String formatTitle(Context context, Date startDate, Date endDate) {
+        String startText = mTimeFormat.format(startDate);
+        String endText = mTimeFormat.format(endDate);
+        LocalTime start = NotificationTimeWindow.toLocalTime(startDate);
+        LocalTime end = NotificationTimeWindow.toLocalTime(endDate);
+        return NotificationTimeWindow.formatTitle(
+                start,
+                end,
+                startText,
+                endText,
+                context.getString(R.string.notification_time_title),
+                context.getString(R.string.notification_time_title_overnight),
+                context.getString(R.string.notification_time_title_all_day));
     }
 
     @Override

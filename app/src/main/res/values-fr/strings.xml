@@ -89,6 +89,8 @@
     <string name="use_dynamic_colors">Utiliser les couleurs du système (Material You)</string>
     <string name="notification_time_description">Configurez quand vous souhaitez recevoir des notifications</string>
     <string name="notification_time_title">Heure de notification ( %1$s ~ %2$s )</string>
+    <string name="notification_time_title_overnight">Heure de notification ( %1$s ~ %2$s, lendemain )</string>
+    <string name="notification_time_title_all_day">Heure de notification ( Toute la journée )</string>
     <string name="title_start_time">Heure de début</string>
     <string name="title_end_time">Heure de fin</string>
     <string name="notification_time_updated">Heure de notification mise à jour</string>

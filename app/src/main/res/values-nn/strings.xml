@@ -89,6 +89,8 @@
     <string name="use_dynamic_colors">Bruk systemfargane (Material You)</string>
     <string name="notification_time_description">Set opp når du vil få varsel</string>
     <string name="notification_time_title">Varseltid ( %1$s ~ %2$s )</string>
+    <string name="notification_time_title_overnight">Varseltid ( %1$s ~ %2$s, neste dag )</string>
+    <string name="notification_time_title_all_day">Varseltid ( Heile dagen )</string>
     <string name="title_start_time">Starttid</string>
     <string name="title_end_time">Sluttid</string>
     <string name="notification_time_updated">Varseltid oppdatert</string>

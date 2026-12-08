@@ -89,6 +89,8 @@
     <string name="use_dynamic_colors">Gunakan warna sistem (Material You)</string>
     <string name="notification_time_description">Pengaturan kapan kamu mau menerima notifikasi</string>
     <string name="notification_time_title">Waktu notifikasi ( %1$s ~ %2$s )</string>
+    <string name="notification_time_title_overnight">Waktu notifikasi ( %1$s ~ %2$s, hari berikutnya )</string>
+    <string name="notification_time_title_all_day">Waktu notifikasi ( Sepanjang hari )</string>
     <string name="title_start_time">Waktu Mulai</string>
     <string name="title_end_time">Waktu Akhir</string>
     <string name="notification_time_updated">Waktu notifikasi diperbarui</string>
