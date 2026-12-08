@@ -1,0 +1,10 @@
+Release 2.7.0+67
+
+Nova funcziun:
+* Widget sin il visur da partenza — chartas da scadenza/novas ed ils pachets principals per emprender, cun tema e Material You
+* Scursanida «Repetir chartas da scadenza» cun smatgar lung sin l'icona cun il dumber
+* Valitaziun en la notificaziun — «Facil», far udir vusch registrada e resposta cun «Revocar»
+
+Corecziuns:
+* «Enavos» en in test remplazza la valitaziun empè da valitar duas giadas
+* Il temp da notificaziun sustegna uss sur notg e tut il di

@@ -1,0 +1,10 @@
+Release 2.7.0+67
+
+Uuendus:
+* Avakuva vidin — tähtaegsed/uued kaardid ja peamised kaardipakid kiireks õppimiseks, teema ja Material You toega
+* Dünaamiline otsetee „Õpi tähtaegseid kaarte“ rakenduse ikoonil hoides koos kaartide arvuga
+* Märguandes hindamine — lisatud „Lihtne“, salvestatud hääle esitus ja vastuse kuva nupuga „Võta tagasi“
+
+Parandused:
+* „Eelmine“ testis asendab kaardi varasema hinde topelthindamise asemel
+* Teavitusaeg toetab nüüd üleöö- ja kogu päeva ajavahemikke

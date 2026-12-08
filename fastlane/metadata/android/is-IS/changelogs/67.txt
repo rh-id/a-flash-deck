@@ -1,0 +1,10 @@
+Release 2.7.0+67
+
+Nýtt:
+* Græja á heimaskjá — sýnir spjöld sem fallið er á, ný spjöld og efstu pakka til æfinga, með þema og Material You
+* Flýtileiðin „Æfa spjöld sem fallið er á“ við langa snertingu á tákni með fjölda
+* Mat í tilkynningu — „Auðvelt“, spilun raddupptöku og svarsýning með „Afturkalla“
+
+Villuleiðréttingar:
+* „Fyrri“ í prófi skiptir út einkunn í stað tvímats
+* Tilkynningartími styður nú næturtímabil og allan daginn

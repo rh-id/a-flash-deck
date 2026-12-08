@@ -1,0 +1,10 @@
+Release 2.7.0+67
+
+Fitur:
+* Widget layar utama — jumlah kartu jatuh tempo/baru & dek teratas untuk langsung belajar, mendukung tema & Material You
+* Pintasan "Pelajari Kartu Jatuh Tempo" saat menekan lama ikon dengan jumlahnya
+* Penilaian notifikasi — tombol "Mudah", putar rekaman suara, dan tampilkan jawaban dengan "Urungkan"
+
+Perbaikan:
+* "Sebelumnya" di tes mengganti nilai kartu agar tidak dinilai dua kali
+* Waktu notifikasi kini mendukung jadwal lintas malam dan sepanjang hari

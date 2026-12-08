@@ -1,0 +1,10 @@
+Release 2.7.0+67
+
+Neu:
+* Startbildschirm-Widget — zeigt fällige/neue Karten & Top-Kartensätze zum direkten Lernen, mit Theme- & Material-You-Support
+* App-Verknüpfung „Fällige Karten lernen“ beim langen Drücken aufs Symbol mit Anzahl
+* Benachrichtigungsbewertung — „Leicht“, Sprachaufnahmen abspielen und Antwortanzeige mit „Rückgängig“
+
+Fehlerbehebungen:
+* „Zurück“ im Test ersetzt die Bewertung statt doppelt zu werten
+* Benachrichtigungszeit unterstützt nun Übernacht- & Ganztägig-Fenster

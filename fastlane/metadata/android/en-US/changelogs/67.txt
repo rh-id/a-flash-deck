@@ -1,0 +1,10 @@
+Release 2.7.0+67
+
+Features:
+* Home-screen widget — due/new counts & top decks to start studying, with theme and Material You support
+* Dynamic "Study due" app shortcut on icon long-press with live due count
+* Notification grading — added "Easy", recorded voice playback, and answer reveal with "Undo"
+
+Fixes:
+* Using "Previous" in a test replaces the card's grade instead of grading it twice
+* Notification schedules now support overnight and all-day time windows

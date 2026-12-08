@@ -1,0 +1,10 @@
+Release 2.7.0+67
+
+Novità:
+* Widget schermata Home — schede scadute/nuove e mazzi principali per studiare subito, con temi e Material You
+* Scorciatoia dinamica «Studia le schede scadute» tenendo premuta l'icona con il conteggio
+* Valutazione da notifica — «Facile», audio vocale registrato e risposta mostrata con «Annulla»
+
+Correzioni:
+* «Precedente» nei test sostituisce il voto invece di valutare due volte
+* Le fasce di notifica ora supportano orari notturni e tutto il giorno

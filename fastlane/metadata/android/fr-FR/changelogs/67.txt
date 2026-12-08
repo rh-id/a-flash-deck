@@ -1,0 +1,10 @@
+Release 2.7.0+67
+
+Nouveautés :
+* Widget d'accueil — cartes dues/nouvelles et principaux paquets pour réviser, avec thèmes et Material You
+* Raccourci dynamique « Réviser les cartes dues » (appui long sur l'icône) avec le compteur
+* Notation par notification — « Facile », lecture vocale enregistrée et réponse affichée avec « Annuler »
+
+Corrections :
+* « Précédent » en test remplace la note au lieu de noter deux fois
+* Les plages de notification gèrent la nuit et toute la journée

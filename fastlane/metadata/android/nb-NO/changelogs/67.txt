@@ -1,0 +1,10 @@
+Release 2.7.0+67
+
+Ny funksjon:
+* Startskjerm-widget — forfalte/nye kort og topp kortstokker for direkte øving, med tema og Material You
+* Dynamisk snarvei «Øv på forfalte kort» ved langt trykk på appikonet med antall
+* Varselvurdering — «Lett», avspilling av taleopptak og svarvisning med «Angre»
+
+Feilrettinger:
+* «Forrige» i en test erstatter kortets vurdering i stedet for dobbeltvurdering
+* Varslingstid støtter nå tidsrom over natten og hele dagen
