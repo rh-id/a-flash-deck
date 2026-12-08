@@ -36,7 +36,7 @@
                 android:textColor="@color/white"
                 android:visibility="gone"
                 app:backgroundTint="@color/teal_custom"
-                app:icon="@drawable/ic_assignment_black"
+                app:icon="@drawable/ic_study_due_black"
                 app:iconTint="@color/white"
                 app:strokeColor="@color/teal_custom" />
 
