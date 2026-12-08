@@ -42,6 +42,7 @@ import java.util.Map;
 
 import m.co.rh.id.a_flash_deck.R;
 import m.co.rh.id.a_flash_deck.app.MainActivity;
+import m.co.rh.id.a_flash_deck.app.provider.component.AppShortcutHandler;
 import m.co.rh.id.a_flash_deck.base.BaseApplication;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.constants.IntentKeys;
@@ -58,7 +59,10 @@ import m.co.rh.id.aprovider.Provider;
  * REPLACE policy, so only one instance runs at a time. Queries the due/new
  * counts plus deck names, builds the RemoteViews (with colors resolved for
  * the in-app theme override, since RemoteViews have no Activity theme) and
- * updates every placed instance of {@link DueCountWidgetProvider}.
+ * updates every placed instance of {@link DueCountWidgetProvider}. Also
+ * refreshes the dynamic "Study due" launcher shortcut label (even when no
+ * widget is placed; DateTimeChangeReceiver's DATE_CHANGED broadcast keeps it
+ * fresh across midnight via updateAll()).
  */
 public class DueCountWidgetWorker extends Worker {
     public static final String TAG = DueCountWidgetWorker.class.getName();
@@ -109,6 +113,21 @@ public class DueCountWidgetWorker extends Worker {
             AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(appContext);
             ComponentName componentName = new ComponentName(appContext, DueCountWidgetProvider.class);
             int[] widgetIds = appWidgetManager.getAppWidgetIds(componentName);
+
+            StudyDao studyDao = provider.get(StudyDao.class);
+            long now = System.currentTimeMillis();
+            int totalDueOrNew = studyDao.countDueAndNewCards(now);
+
+            // refresh the dynamic "Study due" launcher shortcut even when no
+            // widget is placed; wrapped in its own try/catch so a shortcut
+            // failure never fails the widget work
+            try {
+                provider.get(AppShortcutHandler.class)
+                        .updateStudyDueShortcut(totalDueOrNew);
+            } catch (Throwable throwable) {
+                logger.e(TAG, "Failed to update study due shortcut", throwable);
+            }
+
             if (widgetIds.length == 0) {
                 // no widget placed, nothing to update
                 logger.d(TAG, "No due count widget placed, skipping update");
@@ -116,11 +135,8 @@ public class DueCountWidgetWorker extends Worker {
             }
 
             AppSharedPreferences appSharedPreferences = provider.get(AppSharedPreferences.class);
-            StudyDao studyDao = provider.get(StudyDao.class);
             DeckDao deckDao = provider.get(DeckDao.class);
 
-            long now = System.currentTimeMillis();
-            int totalDueOrNew = studyDao.countDueAndNewCards(now);
             int totalNew = studyDao.countNewCards();
             int totalDue = Math.max(0, totalDueOrNew - totalNew);
 
