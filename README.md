@@ -43,6 +43,7 @@ A simple and easy to use flash card app to help you study.
 * Test state persistence — resume your test after app restart, with a home-screen banner showing the ongoing test and its progress
 * App database included in Android Auto Backup and device transfer
 * Spaced repetition study — SM-2-lite scheduling with a Study Due button showing how many cards are due or new across all decks
+* Per-deck daily study limits — cap each deck's new cards per day and reviews per day (0 = unlimited; existing decks stay unlimited, newly created decks get the defaults from Settings, and the session summary offers "Study more (N held back)" for the cards the limits held back)
 * Per-deck due badges on the deck list, with a "Study Due Cards" flow that tests a single deck's due/new cards
 * Grade your recall during tests (Again / Hard / Good / Easy) to schedule each card's next review
 * Cards graded "Again" are re-queued and asked again within the same test session
@@ -314,7 +315,7 @@ Navigation is managed by the `a-navigator` library:
 The app uses Room Persistence Library with two databases:
 
 #### AppDatabase (base module)
-- **Version**: 17 → history of the interesting steps: the 12→13 auto-migration removed the persisted `isReversed` column from CARD (`isReversed` is now a runtime-only `@Ignore` field, with reversible behavior using the persisted `is_reversible_qa` flag only); 14→15 creates the `card_review_state` table — SM-2-lite spaced-repetition review state, one row per card, absent row = new card, with a `suspended` flag defaulting to 0; 15→16 creates the append-only `review_log` table — one row per graded review, powering the statistics page (starts empty on upgrade, no backfill of earlier grading history); 16→17 adds `time_before_reveal_ms`, `time_after_reveal_ms` and `reversed` columns to `review_log` (per-answer timing analytics)
+- **Version**: 21 → history of the interesting steps: the 12→13 auto-migration removed the persisted `isReversed` column from CARD (`isReversed` is now a runtime-only `@Ignore` field, with reversible behavior using the persisted `is_reversible_qa` flag only); 14→15 creates the `card_review_state` table — SM-2-lite spaced-repetition review state, one row per card, absent row = new card, with a `suspended` flag defaulting to 0; 15→16 creates the append-only `review_log` table — one row per graded review, powering the statistics page (starts empty on upgrade, no backfill of earlier grading history); 16→17 adds `time_before_reveal_ms`, `time_after_reveal_ms` and `reversed` columns to `review_log` (per-answer timing analytics); 17→18 adds the `anki_note_guid` table (Anki re-import detection); 18→19 adds the FSRS-6 `stability`/`difficulty` columns to `card_review_state`; 19→20 adds the per-deck `ttsLanguage` column; 20→21 adds the per-deck daily study limit columns `new_cards_per_day` and `max_reviews_per_day` to DECK (both `NOT NULL`, default 0 = unlimited, so existing decks keep their current behavior) and renames the camelCase DECK columns to snake_case (`ttsLanguage` → `tts_language`, preserving the stored values)
 - **Entities**:
   - `Deck`: Collection of flash cards
   - `Card`: Individual flash card with question/answer content, optional image and voice attachments, and a reversible-QA flag
@@ -578,13 +579,13 @@ base/src/main/java/m/co/rh/id/a_flash_deck/base/
 ├── component/ (Shared components: AppSharedPreferences, AudioPlayer, AudioRecorder, MarkdownRenderer, ...)
 ├── constants/ (Constants, routes, intent keys, shortcuts, WorkManager keys/tags)
 ├── exception/ (ValidationException)
-├── model/ (Event models, DeckModel, DeckDueCount, TestState, ReviewScheduler, ReviewStats, ReviewStatsCalculator, CardSuspendStateChangedEvent)
+├── model/ (Event models, DeckModel, DeckImportPayload, DeckDueCount, CardLastReview, TestState, ReviewStats, TrueRetention, GradeUndo, ReviewStateSnapshot, LimitedStudySelection, LimitedDueCounts, McqOptions, CardSuspendStateChangedEvent)
 ├── repository/ (AndroidNotificationRepository, DeckCardRepository, StudyRepository)
 ├── rx/ (RxDisposer)
 ├── ui/
 │   ├── component/common/ (Common UI components)
 │   └── recyclerview/ (CustomLinearLayoutManager)
-└── util/ (UiUtils)
+└── util/ (UiUtils, DailyLimitCalculator, NotificationTimeWindow, ReviewStatsCalculator, FsrsParams, FsrsScheduler, ReviewScheduler, SchedulerMode, TestMode)
 
 bot/src/main/java/m/co/rh/id/a_flash_deck/bot/
 ├── entity/ (Bot entities)
@@ -659,7 +660,7 @@ stateDiagram-v2
 The project has tests across modules:
 - `app/androidTest`: tests covering Anki `.apkg` parsing, import, export, round-trip testing, and `ExportImportCmd` (plus helper modules for test DB provisioning and Anki test data)
 - `base/androidTest`: tests covering JSON model serialization (`JsonModelSerializeTest`), database migrations (`DbMigrationTest`, driven by the exported schemas in `base/schemas/`), Markdown/LaTeX rendering (`MarkdownRendererTest`), study due queries (`StudyDaoDueQueryTest`), and batched card loading (`CardDaoBatchQueryTest`)
-- `base/test`: JVM unit tests covering the SM-2-lite scheduler (`ReviewSchedulerTest`), statistics math (`ReviewStatsCalculatorTest`), and `TestState` serialization (`TestStateTest`)
+- `base/test`: JVM unit tests in `base/util/` covering the SM-2-lite + FSRS schedulers (`ReviewSchedulerTest`, `FsrsSchedulerTest`), statistics math (`ReviewStatsCalculatorTest`), daily-limit allowance math (`DailyLimitCalculatorTest`), notification time windows (`NotificationTimeWindowTest`), plus `TestState` serialization (`TestStateTest` in `base/model/`) and MCQ distractor generation (`McqDistractorGeneratorTest`)
 - `bot`, `timer-notification`, `ai`: no test sources currently
 
 Tests use isolated in-memory databases and mock dependencies for hermetic testing.

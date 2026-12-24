@@ -55,6 +55,8 @@ public class NewDeckCmd {
         if (deck != null) {
             if (deck.name == null || deck.name.isEmpty() || deck.name.trim().isEmpty()) {
                 mNameValidationSubject.onNext(mAppContext.getString(R.string.name_is_required));
+            } else if (deck.newCardsPerDay < 0 || deck.maxReviewsPerDay < 0) {
+                mNameValidationSubject.onNext(mAppContext.getString(R.string.error_invalid_card_limit));
             } else {
                 valid = true;
                 mNameValidationSubject.onNext("");

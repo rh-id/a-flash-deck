@@ -15,7 +15,7 @@
  *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package m.co.rh.id.a_flash_deck.base.model;
+package m.co.rh.id.a_flash_deck.base.util;
 
 import static org.junit.Assert.assertEquals;
 
@@ -30,7 +30,11 @@ import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.TimeZone;
+
 import m.co.rh.id.a_flash_deck.base.entity.ReviewLog;
+import m.co.rh.id.a_flash_deck.base.model.CardLastReview;
+import m.co.rh.id.a_flash_deck.base.model.DeckDueCount;
+import m.co.rh.id.a_flash_deck.base.model.ReviewStats;
 
 public class ReviewStatsCalculatorTest {
 

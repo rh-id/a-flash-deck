@@ -35,6 +35,7 @@ import androidx.drawerlayout.widget.DrawerLayout;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -60,11 +61,12 @@ import m.co.rh.id.a_flash_deck.base.provider.navigator.CommonNavConfig;
 import m.co.rh.id.a_flash_deck.base.provider.notifier.DeckChangeNotifier;
 import m.co.rh.id.a_flash_deck.base.provider.notifier.TestChangeNotifier;
 import m.co.rh.id.a_flash_deck.base.repository.StudyRepository;
+import m.co.rh.id.a_flash_deck.base.model.LimitedStudySelection;
 import m.co.rh.id.a_flash_deck.base.rx.RxDisposer;
 import m.co.rh.id.a_flash_deck.base.ui.component.common.AppBarSV;
 import m.co.rh.id.a_flash_deck.app.widget.WidgetUpdateScheduler;
 import m.co.rh.id.a_flash_deck.bot.provider.notifier.SuggestedCardChangeNotifier;
-import m.co.rh.id.a_flash_deck.util.UiUtils;
+import m.co.rh.id.a_flash_deck.base.util.UiUtils;
 import m.co.rh.id.alogger.ILogger;
 import m.co.rh.id.anavigator.StatefulView;
 import m.co.rh.id.anavigator.annotation.NavInject;
@@ -354,26 +356,42 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
 
     /**
      * Handles a due-count widget tap. The deck/global decision (and the
-     * due-count pre-check, so a stale widget never starts a test doomed to
-     * fail with error_no_due_cards) runs on the executor, then the matching
-     * TestWorkflowCoordinator flow runs on the main thread. If the counts
-     * changed since the widget was drawn (zero due, deck deleted), stay on
-     * home: toast the reason and refresh the stale widget.
+     * limited due-count pre-check, so a stale widget never starts a test
+     * doomed to fail with error_no_due_cards) runs on the executor, then the
+     * matching TestWorkflowCoordinator flow runs on the main thread. If the
+     * counts changed since the widget was drawn (no selectable cards, deck
+     * deleted), stay on home: toast the reason (daily limit reached when
+     * selectable cards exist but were all held back by the per-deck limits,
+     * error_no_due_cards otherwise) and refresh the stale widget.
      */
     private void handleWidgetTap(WidgetUpdateScheduler.WidgetTapEvent widgetTapEvent) {
         // Maybe (not Single) fromCallable: a stale tap is signalled by the
         // callable returning null, which Maybe maps to an empty onComplete -
-        // both Single and Observable fromCallable reject null with onError
+        // both Single and Observable fromCallable reject null with onError.
+        // Boolean.FALSE marks the stale-tap variant where selectable cards
+        // exist but are all held back by the daily limits
         mRxDisposer.add("handleWidgetTap_startDueTest",
                 Maybe.<Object>fromCallable(() -> {
                             if (widgetTapEvent.isGlobalTap()) {
-                                return mStudyRepository.getDueCardCount() > 0 ? Boolean.TRUE : null;
+                                LimitedStudySelection selection = mStudyRepository
+                                        .findDueCardsLimited(System.currentTimeMillis());
+                                if (selection.totalSelected() > 0) {
+                                    return Boolean.TRUE;
+                                }
+                                return selection.isOnlyHeldBack() ? Boolean.FALSE : null;
                             }
                             Deck deck = mDeckDao.getDeckById(widgetTapEvent.deckId);
-                            if (deck == null || mStudyRepository.getDueCardCount(widgetTapEvent.deckId) <= 0) {
+                            if (deck == null) {
                                 return null;
                             }
-                            return deck;
+                            LimitedStudySelection selection = mStudyRepository
+                                    .findDueCardsLimitedByDeckIds(
+                                            Collections.singletonList(widgetTapEvent.deckId),
+                                            System.currentTimeMillis());
+                            if (selection.totalSelected() > 0) {
+                                return deck;
+                            }
+                            return selection.isOnlyHeldBack() ? Boolean.FALSE : null;
                         })
                         .subscribeOn(Schedulers.from(mExecutorService))
                         .observeOn(AndroidSchedulers.mainThread())
@@ -382,8 +400,18 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
                                 List<Deck> decks = new ArrayList<>(1);
                                 decks.add((Deck) result);
                                 mTestWorkflowCoordinator.startDueTestForDecksFlow(mNavigator, decks);
-                            } else {
+                            } else if (Boolean.TRUE.equals(result)) {
                                 mTestWorkflowCoordinator.startDueTestFlow(mNavigator);
+                            } else {
+                                // Boolean.FALSE = stale tap: selectable cards
+                                // exist but are all held back by the daily
+                                // limits; stay on home, surface why and
+                                // refresh the stale widget
+                                Context context = mSvProvider.getContext().getApplicationContext();
+                                Toast.makeText(context,
+                                        mSvProvider.getContext().getString(R.string.error_daily_limit_reached),
+                                        Toast.LENGTH_SHORT).show();
+                                mWidgetUpdateScheduler.updateAll();
                             }
                         }, throwable ->
                                 mLogger.e(TAG, "Failed to handle widget tap", throwable),
@@ -400,12 +428,15 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
     }
 
     /**
-     * Re-fetches the due/new card count and updates the study due cards button.
-     * Reusing the same RxDisposer tag cancels any previous in-flight count request.
+     * Re-fetches the limited due/new card count and updates the study due
+     * cards button. Reusing the same RxDisposer tag cancels any previous
+     * in-flight count request.
      */
     private void refreshDueCardCount(Activity activity) {
         mRxDisposer.add("createView_dueCardCount",
-                Single.fromCallable(() -> mStudyRepository.getDueCardCount())
+                Single.fromCallable(() -> mStudyRepository
+                                .getLimitedDueCounts(System.currentTimeMillis())
+                                .totalLimitedCount)
                         .subscribeOn(Schedulers.from(mExecutorService))
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe(integer ->

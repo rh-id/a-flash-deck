@@ -227,4 +227,14 @@
     <string name="widget_new_label">Novas</string>
     <string name="widget_no_due_cards">Ussa nagut da repetir</string>
     <string name="widget_updated_at">Actualisà %1$s</string>
+
+    <!-- Daily study limits -->
+    <string name="deck_options">Limits daily</string>
+    <string name="new_cards_per_day">Novas chartas per di ( 0 = senza limit )</string>
+    <string name="max_reviews_per_day">Repetiziuns maximalas per di ( 0 = senza limit )</string>
+    <string name="study_defaults">Valurs predefinidas da l\'emprender</string>
+    <string name="study_defaults_summary">Limits daily predefinids che vegnan preenìs cur ch\'in nov pachet vegn creà. Mintga pachet po adattar ses agen limits.</string>
+    <string name="study_more_with_count">Emprender dapli ( %1$d reservads )</string>
+    <string name="error_daily_limit_reached">Limit daily cuntanschì. Ils limits pon vegnir adattads cur ch\'il pachet vegn modifitgà.</string>
+    <string name="error_invalid_card_limit">Ils limits daily ne pon betg esser negativs</string>
 </resources>

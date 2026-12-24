@@ -30,6 +30,7 @@ import m.co.rh.id.a_flash_deck.app.ui.component.settings.LicensesMenuSV;
 import m.co.rh.id.a_flash_deck.app.ui.component.settings.LogMenuSV;
 import m.co.rh.id.a_flash_deck.app.ui.component.settings.NotificationTimeMenuSV;
 import m.co.rh.id.a_flash_deck.app.ui.component.settings.SchedulerMenuSV;
+import m.co.rh.id.a_flash_deck.app.ui.component.settings.StudyDefaultsMenuSV;
 import m.co.rh.id.a_flash_deck.app.ui.component.settings.ThemeMenuSV;
 import m.co.rh.id.a_flash_deck.app.ui.component.settings.TtsMenuSV;
 import m.co.rh.id.a_flash_deck.app.ui.component.settings.VersionMenuSV;
@@ -55,6 +56,8 @@ public class SettingsPage extends StatefulView<Activity> {
         mStatefulViews.add(aiSettingsMenuSV);
         SchedulerMenuSV schedulerMenuSV = new SchedulerMenuSV();
         mStatefulViews.add(schedulerMenuSV);
+        StudyDefaultsMenuSV studyDefaultsMenuSV = new StudyDefaultsMenuSV();
+        mStatefulViews.add(studyDefaultsMenuSV);
         TtsMenuSV ttsMenuSV = new TtsMenuSV();
         mStatefulViews.add(ttsMenuSV);
         NotificationTimeMenuSV notificationTimeMenuSV = new NotificationTimeMenuSV();

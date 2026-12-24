@@ -227,4 +227,14 @@
     <string name="widget_new_label">New</string>
     <string name="widget_no_due_cards">Nothing to study right now</string>
     <string name="widget_updated_at">Updated %1$s</string>
+
+    <!-- Daily study limits -->
+    <string name="deck_options">Daily study limits</string>
+    <string name="new_cards_per_day">New cards per day ( 0 = unlimited )</string>
+    <string name="max_reviews_per_day">Maximum reviews per day ( 0 = unlimited )</string>
+    <string name="study_defaults">Study defaults</string>
+    <string name="study_defaults_summary">Default daily limits pre-filled when you create a new deck. Each deck can adjust its own limits.</string>
+    <string name="study_more_with_count">Study more ( %1$d held back )</string>
+    <string name="error_daily_limit_reached">Daily study limit reached. You can adjust the limits when editing the deck.</string>
+    <string name="error_invalid_card_limit">Daily limits cannot be negative</string>
 </resources>

@@ -43,7 +43,7 @@ import m.co.rh.id.a_flash_deck.base.entity.Card;
 import m.co.rh.id.a_flash_deck.base.entity.CardReviewState;
 import m.co.rh.id.a_flash_deck.base.entity.Deck;
 import m.co.rh.id.a_flash_deck.base.model.GradeUndo;
-import m.co.rh.id.a_flash_deck.base.model.ReviewScheduler;
+import m.co.rh.id.a_flash_deck.base.util.ReviewScheduler;
 import m.co.rh.id.a_flash_deck.base.room.AppDatabase;
 import m.co.rh.id.aprovider.Provider;
 

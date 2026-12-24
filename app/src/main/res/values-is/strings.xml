@@ -227,4 +227,14 @@
     <string name="widget_new_label">Ný</string>
     <string name="widget_no_due_cards">Ekkert að æfa í augnablikinu</string>
     <string name="widget_updated_at">Uppfært %1$s</string>
+
+    <!-- Daily study limits -->
+    <string name="deck_options">Dagleg takmörk</string>
+    <string name="new_cards_per_day">Ný spjöld á dag ( 0 = ótakmarkað )</string>
+    <string name="max_reviews_per_day">Hámarks æfingar á dag ( 0 = ótakmarkað )</string>
+    <string name="study_defaults">Sjálfgefnar námsstillingar</string>
+    <string name="study_defaults_summary">Dagleg takmörk sem forútfyllast þegar ný spjöld eru búin til. Hvert spjöld er með sín eigin takmörk.</string>
+    <string name="study_more_with_count">Æfa meira ( %1$d frestað )</string>
+    <string name="error_daily_limit_reached">Daglegur hámarksfjöldi náms náð. Þú getur breytt takmörkunum þegar þú breytir spjöldunum.</string>
+    <string name="error_invalid_card_limit">Dagleg takmörk mega ekki vera neikvæð</string>
 </resources>

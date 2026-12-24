@@ -15,7 +15,7 @@
  *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package m.co.rh.id.a_flash_deck.base.model;
+package m.co.rh.id.a_flash_deck.base.util;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

@@ -147,4 +147,77 @@ public abstract class StudyDao {
             "WHERE card.id IN (:cardIds) " +
             "AND (card_review_state.card_id IS NULL OR card_review_state.suspended = 0)")
     abstract List<Card> getNonSuspendedCardsByCardIds(List<Long> cardIds);
+
+    /**
+     * Cards whose first-ever review is today or later (never graded before
+     * the given day start). "Never graded" = no review-state row at all OR
+     * a row with last_review_date_time NULL — the latter covers rows
+     * lazily created by suspending a never-studied card, which must stay
+     * classified new (their last_review_date_time is NULL, unlike a graded
+     * card's row). Suspended cards are NOT filtered here: the caller
+     * intersects with the selectable due/new list, which already excludes
+     * suspended cards.
+     */
+    @Query("SELECT card.* FROM card LEFT JOIN card_review_state ON card.id = card_review_state.card_id " +
+            "WHERE (card_review_state.card_id IS NULL " +
+            "OR card_review_state.last_review_date_time IS NULL) " +
+            "ORDER BY card.ordinal ASC, card.id ASC")
+    public abstract List<Card> findNewCards();
+
+    /**
+     * New (never graded) cards of the given decks. Same membership
+     * predicate as {@link #findNewCards()}: no review-state row, or a row
+     * whose last_review_date_time is NULL (lazily created by suspending a
+     * never-studied card). Suspended cards are NOT filtered here: the
+     * caller intersects with the selectable due/new list, which already
+     * excludes suspended cards.
+     * Batching mirrors CardDao.findCardByDeckIds; ordering is not needed (caller shuffles).
+     */
+    public List<Card> findNewCardsByDeckIds(List<Long> deckIds) {
+        return DaoBatchQueryUtil.queryInBatches(deckIds, this::getNewCardsByDeckIds);
+    }
+
+    @Query("SELECT card.* FROM card LEFT JOIN card_review_state ON card.id = card_review_state.card_id " +
+            "WHERE card.deck_id IN (:deckIds) " +
+            "AND (card_review_state.card_id IS NULL " +
+            "OR card_review_state.last_review_date_time IS NULL)")
+    abstract List<Card> getNewCardsByDeckIds(List<Long> deckIds);
+
+    /**
+     * Per-deck count of reviews done today (grades at or after the given
+     * day start), EXCLUDING AGAIN grades — AGAIN repetitions must not
+     * consume the daily review allowance, so only non-AGAIN rows count.
+     * TRAP: this query MUST join card and group by card.deck_id (the deck
+     * the card belongs to NOW), NOT group by review_log.deck_id —
+     * MoveCardCmd moves cards between decks while review_log.deck_id stays
+     * the deck-at-review-time, so grouping by the log column would
+     * attribute a moved card's reviews to its old deck forever.
+     * Regrade/undo DELETES the review_log row, so a regraded or undone
+     * grade self-corrects the count.
+     */
+    @Query("SELECT card.deck_id AS deckId, COUNT(*) AS count " +
+            "FROM review_log JOIN card ON card.id = review_log.card_id " +
+            "WHERE review_log.created_date_time >= :dayStart " +
+            "AND review_log.grade != :gradeAgain " +
+            "GROUP BY card.deck_id")
+    public abstract List<DeckDueCount> countReviewsDoneTodayByDeckId(long dayStart, int gradeAgain);
+
+    /**
+     * Per-deck count of cards introduced today: distinct cards whose
+     * FIRST-EVER review log row is at or after the given day start.
+     * Includes AGAIN grades (a new card answered AGAIN counts as
+     * introduced). TRAP: this query MUST join card and group by
+     * card.deck_id (the deck the card belongs to NOW), NOT group by
+     * review_log.deck_id — MoveCardCmd moves cards between decks while
+     * review_log.deck_id stays the deck-at-review-time, so grouping by the
+     * log column would attribute introduced cards to their old deck
+     * forever.
+     */
+    @Query("SELECT card.deck_id AS deckId, COUNT(DISTINCT review_log.card_id) AS count " +
+            "FROM review_log JOIN card ON card.id = review_log.card_id " +
+            "WHERE review_log.created_date_time >= :dayStart " +
+            "AND review_log.card_id NOT IN " +
+            "(SELECT card_id FROM review_log WHERE created_date_time < :dayStart) " +
+            "GROUP BY card.deck_id")
+    public abstract List<DeckDueCount> countIntroducedTodayByDeckId(long dayStart);
 }

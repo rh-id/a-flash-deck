@@ -37,13 +37,19 @@ import java.util.Set;
 import m.co.rh.id.a_flash_deck.base.dao.CardDao;
 import m.co.rh.id.a_flash_deck.base.dao.CardReviewStateDao;
 import m.co.rh.id.a_flash_deck.base.dao.DeckDao;
+import m.co.rh.id.a_flash_deck.base.dao.ReviewLogDao;
 import m.co.rh.id.a_flash_deck.base.dao.StudyDao;
 import m.co.rh.id.a_flash_deck.base.entity.Card;
 import m.co.rh.id.a_flash_deck.base.entity.CardReviewState;
 import m.co.rh.id.a_flash_deck.base.entity.Deck;
+import m.co.rh.id.a_flash_deck.base.entity.ReviewLog;
+import m.co.rh.id.a_flash_deck.base.model.DeckDueCount;
+import m.co.rh.id.a_flash_deck.base.util.ReviewScheduler;
+import m.co.rh.id.a_flash_deck.base.util.ReviewStatsCalculator;
 import m.co.rh.id.a_flash_deck.base.room.AppDatabase;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -54,6 +60,7 @@ public class StudyDaoDueQueryTest {
     private DeckDao deckDao;
     private CardDao cardDao;
     private CardReviewStateDao reviewStateDao;
+    private ReviewLogDao reviewLogDao;
     private StudyDao studyDao;
 
     @Before
@@ -66,6 +73,7 @@ public class StudyDaoDueQueryTest {
         deckDao = db.deckDao();
         cardDao = db.cardDao();
         reviewStateDao = db.cardReviewStateDao();
+        reviewLogDao = db.reviewLogDao();
         studyDao = db.studyDao();
     }
 
@@ -177,6 +185,236 @@ public class StudyDaoDueQueryTest {
             cardReviewState.dueDateTime = new Date(dueDateTimeMillis);
         }
         reviewStateDao.insertReviewState(cardReviewState);
+    }
+
+    private long insertReviewLog(Card card, Long deckId, int grade, long when) {
+        ReviewLog reviewLog = new ReviewLog();
+        reviewLog.cardId = card.id;
+        reviewLog.deckId = deckId;
+        reviewLog.grade = grade;
+        reviewLog.createdDateTime = new Date(when);
+        return reviewLogDao.insertReviewLog(reviewLog);
+    }
+
+    private int findCount(List<DeckDueCount> counts, Long deckId) {
+        for (DeckDueCount deckDueCount : counts) {
+            if (deckDueCount.deckId == deckId) {
+                return deckDueCount.count;
+            }
+        }
+        return 0;
+    }
+
+    @Test
+    public void countReviewsDoneTodayByDeckId_excludesAgain_andGroupsByCurrentDeck() {
+        Deck deckA = buildDeck("Deck A");
+        Deck deckB = buildDeck("Deck B");
+        deckDao.insertDeck(deckA);
+        deckDao.insertDeck(deckB);
+        long now = System.currentTimeMillis();
+        long dayStart = ReviewStatsCalculator.startOfDayMs(new Date(now));
+
+        Card cardA = buildCard(deckA.id, 0);
+        Card cardB = buildCard(deckB.id, 1);
+        cardDao.insertCard(cardA);
+        cardDao.insertCard(cardB);
+
+        insertReviewLog(cardA, deckA.id, ReviewScheduler.GRADE_GOOD, now);
+        // AGAIN grades must not consume the review allowance
+        insertReviewLog(cardA, deckA.id, ReviewScheduler.GRADE_AGAIN, now);
+        insertReviewLog(cardB, deckB.id, ReviewScheduler.GRADE_HARD, now);
+
+        List<DeckDueCount> counts = studyDao.countReviewsDoneTodayByDeckId(
+                dayStart, ReviewScheduler.GRADE_AGAIN);
+        assertEquals(2, counts.size());
+        assertEquals(1, findCount(counts, deckA.id));
+        assertEquals(1, findCount(counts, deckB.id));
+    }
+
+    @Test
+    public void countReviewsDoneTodayByDeckId_regradeDeleteSelfCorrects() {
+        Deck deck = buildDeck("Deck A");
+        deckDao.insertDeck(deck);
+        long now = System.currentTimeMillis();
+        long dayStart = ReviewStatsCalculator.startOfDayMs(new Date(now));
+        Card card = buildCard(deck.id, 0);
+        cardDao.insertCard(card);
+
+        // a regrade/undo DELETES the review log row, so the done-today
+        // count must roll back with it
+        long reviewLogId = insertReviewLog(card, deck.id, ReviewScheduler.GRADE_GOOD, now);
+        assertEquals(1, findCount(studyDao.countReviewsDoneTodayByDeckId(
+                dayStart, ReviewScheduler.GRADE_AGAIN), deck.id));
+        reviewLogDao.deleteById(reviewLogId);
+        assertEquals(0, findCount(studyDao.countReviewsDoneTodayByDeckId(
+                dayStart, ReviewScheduler.GRADE_AGAIN), deck.id));
+    }
+
+    @Test
+    public void countReviewsDoneTodayByDeckId_movedCard_countsForItsNewDeck() {
+        Deck deckA = buildDeck("Deck A");
+        Deck deckB = buildDeck("Deck B");
+        deckDao.insertDeck(deckA);
+        deckDao.insertDeck(deckB);
+        long now = System.currentTimeMillis();
+        long dayStart = ReviewStatsCalculator.startOfDayMs(new Date(now));
+        Card card = buildCard(deckA.id, 0);
+        cardDao.insertCard(card);
+        insertReviewLog(card, deckA.id, ReviewScheduler.GRADE_GOOD, now);
+        assertEquals(1, findCount(studyDao.countReviewsDoneTodayByDeckId(
+                dayStart, ReviewScheduler.GRADE_AGAIN), deckA.id));
+
+        // MoveCardCmd moves the card between decks while review_log.deck_id
+        // stays the deck-at-review-time: the review must count for the
+        // card's CURRENT deck (B), not the old one (A)
+        cardDao.moveCardToDeck(card, deckB);
+        List<DeckDueCount> counts = studyDao.countReviewsDoneTodayByDeckId(
+                dayStart, ReviewScheduler.GRADE_AGAIN);
+        assertEquals(0, findCount(counts, deckA.id));
+        assertEquals(1, findCount(counts, deckB.id));
+
+        // same attribution rule for the introduced-today query
+        List<DeckDueCount> introduced = studyDao.countIntroducedTodayByDeckId(dayStart);
+        assertEquals(0, findCount(introduced, deckA.id));
+        assertEquals(1, findCount(introduced, deckB.id));
+    }
+
+    @Test
+    public void countIntroducedTodayByDeckId_firstEverAnswerTodayCounts_includingAgain() {
+        Deck deck = buildDeck("Deck A");
+        deckDao.insertDeck(deck);
+        long now = System.currentTimeMillis();
+        long dayStart = ReviewStatsCalculator.startOfDayMs(new Date(now));
+        Card introducedAgain = buildCard(deck.id, 0);
+        Card notIntroduced = buildCard(deck.id, 1);
+        cardDao.insertCard(introducedAgain);
+        cardDao.insertCard(notIntroduced);
+
+        // a new card answered AGAIN today still counts as introduced today
+        insertReviewLog(introducedAgain, deck.id, ReviewScheduler.GRADE_AGAIN, now);
+
+        List<DeckDueCount> introduced = studyDao.countIntroducedTodayByDeckId(dayStart);
+        assertEquals(1, findCount(introduced, deck.id));
+    }
+
+    @Test
+    public void countIntroducedTodayByDeckId_cardFirstStudiedBeforeToday_excluded() {
+        Deck deck = buildDeck("Deck A");
+        deckDao.insertDeck(deck);
+        long now = System.currentTimeMillis();
+        long dayStart = ReviewStatsCalculator.startOfDayMs(new Date(now));
+        Card oldCard = buildCard(deck.id, 0);
+        cardDao.insertCard(oldCard);
+
+        // first-ever answer was before today's day start: not introduced today
+        insertReviewLog(oldCard, deck.id, ReviewScheduler.GRADE_GOOD, dayStart - 60_000);
+        // a further review today must not change that
+        insertReviewLog(oldCard, deck.id, ReviewScheduler.GRADE_GOOD, now);
+
+        assertEquals(0, findCount(studyDao.countIntroducedTodayByDeckId(dayStart), deck.id));
+        // but the review done today still consumes the review allowance
+        assertEquals(1, findCount(studyDao.countReviewsDoneTodayByDeckId(
+                dayStart, ReviewScheduler.GRADE_AGAIN), deck.id));
+    }
+
+    @Test
+    public void countIntroducedTodayByDeckId_andReviewsDone_perDeckIndependence() {
+        Deck deckA = buildDeck("Deck A");
+        Deck deckB = buildDeck("Deck B");
+        deckDao.insertDeck(deckA);
+        deckDao.insertDeck(deckB);
+        long now = System.currentTimeMillis();
+        long dayStart = ReviewStatsCalculator.startOfDayMs(new Date(now));
+        Card cardA = buildCard(deckA.id, 0);
+        Card cardB1 = buildCard(deckB.id, 1);
+        Card cardB2 = buildCard(deckB.id, 2);
+        cardDao.insertCard(cardA);
+        cardDao.insertCard(cardB1);
+        cardDao.insertCard(cardB2);
+        insertReviewLog(cardA, deckA.id, ReviewScheduler.GRADE_GOOD, now);
+        insertReviewLog(cardB1, deckB.id, ReviewScheduler.GRADE_GOOD, now);
+        insertReviewLog(cardB2, deckB.id, ReviewScheduler.GRADE_HARD, now);
+
+        List<DeckDueCount> introduced = studyDao.countIntroducedTodayByDeckId(dayStart);
+        assertEquals(1, findCount(introduced, deckA.id));
+        assertEquals(2, findCount(introduced, deckB.id));
+    }
+
+    @Test
+    public void findNewCards_suspendedNeverStudiedCard_staysClassifiedNew() {
+        Deck deck = buildDeck("Deck A");
+        deckDao.insertDeck(deck);
+        long now = System.currentTimeMillis();
+
+        // never studied, no review-state row at all
+        Card neverStudied = buildCard(deck.id, 0);
+        // suspend before first grade lazily creates a review-state row with
+        // suspended = 1, due NULL and last_review NULL
+        Card suspendedNeverStudied = buildCard(deck.id, 1);
+        // studied card: its row has last_review set, must NOT be new
+        Card studiedCard = buildCard(deck.id, 2);
+        cardDao.insertCard(neverStudied);
+        cardDao.insertCard(suspendedNeverStudied);
+        cardDao.insertCard(studiedCard);
+        insertState(suspendedNeverStudied, null, true);
+        CardReviewState studiedState = new CardReviewState();
+        studiedState.cardId = studiedCard.id;
+        studiedState.suspended = false;
+        studiedState.dueDateTime = new Date(now - 1);
+        studiedState.lastReviewDateTime = new Date(now);
+        reviewStateDao.insertReviewState(studiedState);
+
+        // the list-new query classifies BOTH never-graded cards as new,
+        // regardless of the suspended flag (the caller intersects with the
+        // selectable list, which excludes suspended cards)
+        List<Long> newCardIds = new ArrayList<>();
+        for (Card card : studyDao.findNewCards()) {
+            newCardIds.add(card.id);
+        }
+        assertEquals(2, newCardIds.size());
+        assertTrue(newCardIds.contains(neverStudied.id));
+        assertTrue(newCardIds.contains(suspendedNeverStudied.id));
+        assertFalse(newCardIds.contains(studiedCard.id));
+
+        // the selectable due/new list still excludes the suspended card
+        List<Long> selectableIds = new ArrayList<>();
+        for (Card card : studyDao.findDueAndNewCards(now)) {
+            selectableIds.add(card.id);
+        }
+        assertTrue(selectableIds.contains(neverStudied.id));
+        assertFalse(selectableIds.contains(suspendedNeverStudied.id));
+
+        // unsuspending the lazily created row (due still NULL) makes the
+        // card selectable again, still classified new
+        insertState(suspendedNeverStudied, null, false);
+        selectableIds.clear();
+        for (Card card : studyDao.findDueAndNewCards(now)) {
+            selectableIds.add(card.id);
+        }
+        assertTrue(selectableIds.contains(suspendedNeverStudied.id));
+        List<Long> newCardIdsAfterUnsuspend = new ArrayList<>();
+        for (Card card : studyDao.findNewCardsByDeckIds(
+                Collections.singletonList(deck.id))) {
+            newCardIdsAfterUnsuspend.add(card.id);
+        }
+        assertTrue(newCardIdsAfterUnsuspend.contains(suspendedNeverStudied.id));
+    }
+
+    @Test
+    public void findNewCardsByDeckIds_returnsOnlyRequestedDecks() {
+        Deck deckA = buildDeck("Deck A");
+        Deck deckB = buildDeck("Deck B");
+        deckDao.insertDeck(deckA);
+        deckDao.insertDeck(deckB);
+        Card cardA = buildCard(deckA.id, 0);
+        Card cardB = buildCard(deckB.id, 1);
+        cardDao.insertCard(cardA);
+        cardDao.insertCard(cardB);
+
+        List<Card> result = studyDao.findNewCardsByDeckIds(
+                Collections.singletonList(deckA.id));
+        assertEquals(1, result.size());
+        assertEquals(cardA.id, result.get(0).id);
     }
 
     private Deck buildDeck(String name) {

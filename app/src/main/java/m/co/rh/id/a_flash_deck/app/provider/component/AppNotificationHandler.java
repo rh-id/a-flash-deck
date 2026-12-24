@@ -68,7 +68,7 @@ import m.co.rh.id.a_flash_deck.base.entity.Deck;
 import m.co.rh.id.a_flash_deck.base.entity.NotificationTimer;
 import m.co.rh.id.a_flash_deck.base.model.GradeUndo;
 import m.co.rh.id.a_flash_deck.base.model.NotificationTimerEvent;
-import m.co.rh.id.a_flash_deck.base.model.ReviewScheduler;
+import m.co.rh.id.a_flash_deck.base.util.ReviewScheduler;
 import m.co.rh.id.a_flash_deck.base.provider.CardMediaStore;
 import m.co.rh.id.a_flash_deck.base.repository.AndroidNotificationRepository;
 import m.co.rh.id.a_flash_deck.base.repository.StudyRepository;

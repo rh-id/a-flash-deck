@@ -52,13 +52,15 @@ import m.co.rh.id.a_flash_deck.base.constants.Routes;
 import m.co.rh.id.a_flash_deck.base.dao.DeckDao;
 import m.co.rh.id.a_flash_deck.base.entity.Card;
 import m.co.rh.id.a_flash_deck.base.entity.Deck;
+import m.co.rh.id.a_flash_deck.base.model.LimitedStudySelection;
 import m.co.rh.id.a_flash_deck.base.model.McqOptions;
-import m.co.rh.id.a_flash_deck.base.model.ReviewScheduler;
-import m.co.rh.id.a_flash_deck.base.model.TestMode;
+import m.co.rh.id.a_flash_deck.base.util.ReviewScheduler;
+import m.co.rh.id.a_flash_deck.base.util.TestMode;
 import m.co.rh.id.a_flash_deck.base.model.TestState;
 import m.co.rh.id.a_flash_deck.base.provider.CardMediaStore;
 import m.co.rh.id.a_flash_deck.base.provider.IStatefulViewProvider;
 import m.co.rh.id.a_flash_deck.base.provider.navigator.CommonNavConfig;
+import m.co.rh.id.a_flash_deck.base.repository.StudyRepository;
 import m.co.rh.id.a_flash_deck.base.rx.RxDisposer;
 import m.co.rh.id.a_flash_deck.bot.provider.component.BotAnalytics;
 import m.co.rh.id.alogger.ILogger;
@@ -82,6 +84,10 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
     private transient AppSharedPreferences mAppSharedPreferences;
     private transient DeckDao mDeckDao;
     private transient ExecutorService mExecutorService;
+    private transient StudyRepository mStudyRepository;
+    private transient ILogger mLogger;
+    private transient CommonNavConfig mCommonNavConfig;
+    private transient CardMediaStore mCardMediaStore;
     // decks of the test's cards, prefetched once the test is loaded so the
     // deck TTS language can be resolved synchronously on click/autoplay
     private transient Map<Long, Deck> mDeckByIdMap;
@@ -133,11 +139,15 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
         mAppSharedPreferences = mSvProvider.get(AppSharedPreferences.class);
         mDeckDao = mSvProvider.get(DeckDao.class);
         mExecutorService = mSvProvider.get(ExecutorService.class);
+        mStudyRepository = mSvProvider.get(StudyRepository.class);
         mDeckByIdMap = new HashMap<>();
         mLastAutoplayCardIndex = -1;
         mLastAutoplayCardId = null;
         mMarkdownRenderer = mSvProvider.get(MarkdownRenderer.class);
         mBotAnalytics = mSvProvider.get(BotAnalytics.class);
+        mLogger = mSvProvider.get(ILogger.class);
+        mCommonNavConfig = mSvProvider.get(CommonNavConfig.class);
+        mCardMediaStore = mSvProvider.get(CardMediaStore.class);
         mTestStateSubject = BehaviorSubject.create();
         mIsGradeInFlight = false;
         mIsAnswerRevealed = false;
@@ -218,7 +228,6 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
         mMcqStatusIcons[3] = rootLayout.findViewById(R.id.image_option_status_4);
         TextView textProgress = rootLayout.findViewById(R.id.text_progress);
         Context context = mSvProvider.getContext();
-        CardMediaStore cardMediaStore = mSvProvider.get(CardMediaStore.class);
         mRxDisposer
                 .add("createView_onTestState",
                         mTestStateSubject.observeOn(AndroidSchedulers.mainThread())
@@ -240,7 +249,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
 
                                     if (questionImage != null) {
                                         questionImageView.setImageURI(Uri.fromFile(
-                                                card.isReversed ? cardMediaStore.getCardAnswerImage(questionImage) : cardMediaStore.getCardQuestionImage(questionImage)
+                                                card.isReversed ? mCardMediaStore.getCardAnswerImage(questionImage) : mCardMediaStore.getCardQuestionImage(questionImage)
                                         ));
                                         questionImageView.setVisibility(View.VISIBLE);
                                     } else {
@@ -396,8 +405,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                                                 (Spanned) result[1]);
                                     }
                                 }, throwable -> {
-                                    ILogger iLogger = mSvProvider.get(ILogger.class);
-                                    iLogger.e(TAG, context.getString(R.string.error_loading_deck), throwable);
+                                    mLogger.e(TAG, context.getString(R.string.error_loading_deck), throwable);
                                     TestState ts = mTestStateSubject.getValue();
                                     if (ts != null) {
                                         Card card = ts.currentCard();
@@ -436,8 +444,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                                     applyMcqOptionSpans((TestState) meta[0],
                                             (McqOptions) meta[1], results);
                                 }, throwable -> {
-                                    ILogger iLogger = mSvProvider.get(ILogger.class);
-                                    iLogger.e(TAG, context.getString(R.string.error_loading_deck), throwable);
+                                    mLogger.e(TAG, context.getString(R.string.error_loading_deck), throwable);
                                     TestState ts = mTestStateSubject.getValue();
                                     if (ts == null) {
                                         return;
@@ -455,9 +462,8 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                                 .observeOn(AndroidSchedulers.mainThread())
                                 .subscribe((testStateOpt, throwable) -> {
                                     Context svContext = mSvProvider.getContext();
-                                    ILogger iLogger = mSvProvider.get(ILogger.class);
                                     if (throwable != null) {
-                                        iLogger.e(TAG, svContext
+                                        mLogger.e(TAG, svContext
                                                 .getString(R.string.error_loading_test), throwable);
                                         mNavigator.pop();
                                     } else {
@@ -491,17 +497,16 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                                                                 mDeckByIdMap = deckByIdMap;
                                                                 mTestStateSubject.onNext(testState);
                                                             }, throwable1 -> {
-                                                                iLogger.e(TAG, svContext
+                                                                mLogger.e(TAG, svContext
                                                                         .getString(R.string.error_loading_deck), throwable1);
                                                                 mTestStateSubject.onNext(testState);
                                                             }));
                                         } else {
                                             String title = svContext.getString(R.string.title_error);
                                             String content = svContext.getString(R.string.error_test_not_found);
-                                            CommonNavConfig commonNavConfig = mSvProvider.get(CommonNavConfig.class);
                                             mNavigator.push(Routes.COMMON_MESSAGE_DIALOG,
-                                                    commonNavConfig.args_commonMessageDialog(title, content));
-                                            iLogger.d(TAG, content);
+                                                    mCommonNavConfig.args_commonMessageDialog(title, content));
+                                            mLogger.d(TAG, content);
                                         }
                                     }
                                 })
@@ -523,6 +528,9 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
             mTestStateSubject.onComplete();
             mTestStateSubject = null;
         }
+        mLogger = null;
+        mCommonNavConfig = null;
+        mCardMediaStore = null;
         mButtonQuestionTts = null;
         mButtonAnswerTts = null;
         mTextMcqHint = null;
@@ -564,9 +572,6 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
             return;
         }
         Card card = testState.currentCard();
-        ILogger iLogger = mSvProvider.get(ILogger.class);
-        CommonNavConfig commonNavConfig = mSvProvider.get(CommonNavConfig.class);
-        CardMediaStore cardMediaStore = mSvProvider.get(CardMediaStore.class);
         Context context = mSvProvider.getContext();
         if (id == R.id.text_answer) {
             revealAnswer(testState, card, view.getRootView(), false);
@@ -633,7 +638,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                             mTestStateModifier
                                     .previousCard(testState).subscribe((testState1, throwable) -> {
                                 if (throwable != null) {
-                                    iLogger.e(TAG, context.getString(R.string.error_failed_to_get_previous_card));
+                                    mLogger.e(TAG, context.getString(R.string.error_failed_to_get_previous_card));
                                     mTestStateSubject.onNext(testState);
                                 } else {
                                     mTestStateSubject.onNext(testState1);
@@ -644,7 +649,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
             String title = context.getString(R.string.title_confirm);
             String content = context.getString(R.string.confirm_exit_test);
             mNavigator.push(Routes.COMMON_BOOLEAN_DIALOG,
-                    commonNavConfig.args_commonBooleanDialog(title, content),
+                    mCommonNavConfig.args_commonBooleanDialog(title, content),
                     (navigator, navRoute, activity, currentView) -> {
                         Serializable serializable = navRoute.getRouteResult();
                         if (serializable instanceof Boolean) {
@@ -659,7 +664,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                                         .observeOn(AndroidSchedulers.mainThread())
                                         .subscribe((testState1, throwable) -> {
                                             if (throwable != null) {
-                                                iLogger.e(TAG, context.getString(R.string.error_failed_to_exit_test));
+                                                mLogger.e(TAG, context.getString(R.string.error_failed_to_exit_test));
                                             }
                                             navigator.pop();
                                             compositeDisposable.dispose();
@@ -685,7 +690,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                                         .nextCard(testState)
                                         .subscribe((testState1, throwable) -> {
                                             if (throwable != null) {
-                                                iLogger.e(TAG, context.getString(R.string.error_failed_to_get_next_card));
+                                                mLogger.e(TAG, context.getString(R.string.error_failed_to_get_next_card));
                                                 mTestStateSubject.onNext(testState);
                                             } else {
                                                 mTestStateSubject.onNext(testState1);
@@ -702,21 +707,21 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
             handleGrade(testState, grade, view.getRootView());
         } else if (id == R.id.image_question) {
             mNavigator.push(Routes.COMMON_IMAGEVIEW,
-                    commonNavConfig.args_commonImageView(
-                            card.isReversed ? cardMediaStore.getCardAnswerImage(card.answerImage) :
-                                    cardMediaStore.getCardQuestionImage(card.questionImage)));
+                    mCommonNavConfig.args_commonImageView(
+                            card.isReversed ? mCardMediaStore.getCardAnswerImage(card.answerImage) :
+                                    mCardMediaStore.getCardQuestionImage(card.questionImage)));
         } else if (id == R.id.image_answer) {
             mNavigator.push(Routes.COMMON_IMAGEVIEW,
-                    commonNavConfig.args_commonImageView(
-                            card.isReversed ? cardMediaStore.getCardQuestionImage(card.questionImage) :
-                                    cardMediaStore.getCardAnswerImage(card.answerImage)));
+                    mCommonNavConfig.args_commonImageView(
+                            card.isReversed ? mCardMediaStore.getCardQuestionImage(card.questionImage) :
+                                    mCardMediaStore.getCardAnswerImage(card.answerImage)));
         } else if (id == R.id.button_question_voice) {
-            File file = card.isReversed ? cardMediaStore.getCardAnswerVoice(card.answerVoice) :
-                    cardMediaStore.getCardQuestionVoice(card.questionVoice);
+            File file = card.isReversed ? mCardMediaStore.getCardAnswerVoice(card.answerVoice) :
+                    mCardMediaStore.getCardQuestionVoice(card.questionVoice);
             mAudioService.playRecording(Uri.fromFile(file));
         } else if (id == R.id.button_answer_voice) {
-            File file = card.isReversed ? cardMediaStore.getCardQuestionVoice(card.questionVoice) :
-                    cardMediaStore.getCardAnswerVoice(card.answerVoice);
+            File file = card.isReversed ? mCardMediaStore.getCardQuestionVoice(card.questionVoice) :
+                    mCardMediaStore.getCardAnswerVoice(card.answerVoice);
             mAudioService.playRecording(Uri.fromFile(file));
         } else if (id == R.id.button_question_tts) {
             speakWithTts(card.isReversed ? card.answer : card.question, card, UTTERANCE_ID_QUESTION);
@@ -754,15 +759,13 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
         Button buttonAnswerVoice = rootView.findViewById(R.id.button_answer_voice);
         Button buttonAnswerTts = rootView.findViewById(R.id.button_answer_tts);
         ViewGroup containerGradeButtons = rootView.findViewById(R.id.container_grade_buttons);
-        CardMediaStore cardMediaStore = mSvProvider.get(CardMediaStore.class);
-        ILogger iLogger = mSvProvider.get(ILogger.class);
         Context context = mSvProvider.getContext();
         final String answerText;
         if (card.isReversed) {
             answerText = card.question;
             if (card.questionImage != null) {
                 answerImageView.setImageURI(Uri.fromFile(
-                        cardMediaStore.getCardQuestionImage(card.questionImage)
+                        mCardMediaStore.getCardQuestionImage(card.questionImage)
                 ));
                 answerImageView.setVisibility(View.VISIBLE);
             } else {
@@ -776,7 +779,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
             answerText = card.answer;
             if (card.answerImage != null) {
                 answerImageView.setImageURI(Uri.fromFile(
-                        cardMediaStore.getCardAnswerImage(card.answerImage)
+                        mCardMediaStore.getCardAnswerImage(card.answerImage)
                 ));
                 answerImageView.setVisibility(View.VISIBLE);
             } else {
@@ -810,7 +813,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                                         if (current != null && current.id.equals(card.id)) {
                                             mMarkdownRenderer.applyParsedMarkdown(textAnswer, spanned);
                                         }
-                                    }, throwable -> iLogger.e(TAG,
+                                    }, throwable -> mLogger.e(TAG,
                                             context.getString(R.string.error_loading_deck), throwable)));
         }
         if (userInitiated) {
@@ -830,7 +833,6 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
      * the summary dialog.
      */
     private void handleGrade(TestState testState, int grade, View rootView) {
-        ILogger iLogger = mSvProvider.get(ILogger.class);
         Context context = mSvProvider.getContext();
         ViewGroup containerGradeButtons = rootView.findViewById(R.id.container_grade_buttons);
         Button buttonPrev = rootView.findViewById(R.id.button_previous);
@@ -850,7 +852,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                         .subscribe((gradeResult, throwable) -> {
                             if (throwable != null) {
                                 mIsGradeInFlight = false;
-                                iLogger.e(TAG, context.getString(R.string.error_saving_card_grade), throwable);
+                                mLogger.e(TAG, context.getString(R.string.error_saving_card_grade), throwable);
                                 mTestStateSubject.onNext(testState);
                                 // restore per current card's options, not per
                                 // mode: a self-grade fallback card inside an
@@ -874,17 +876,30 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                                 int totalAnswers = gradeResult.testState.getTotalAnswers();
                                 long elapsedMs = gradeResult.testState.getElapsedMs();
                                 CompositeDisposable compositeDisposable = new CompositeDisposable();
-                                compositeDisposable.add(mTestStateModifier.stopTest(gradeResult.testState)
+                                // the held-back cards are computed at summary-open
+                                // time via the same limited-selection path the
+                                // session was built from, so the "Study more
+                                // (N held back)" action never re-queries on click
+                                Single<LimitedStudySelection> limitedSelectionSingle =
+                                        Single.fromCallable(() -> mStudyRepository
+                                                .findDueCardsLimited(System.currentTimeMillis()))
+                                                .subscribeOn(Schedulers.from(mExecutorService));
+                                compositeDisposable.add(Single.zip(
+                                        mTestStateModifier.stopTest(gradeResult.testState),
+                                        limitedSelectionSingle,
+                                        (testState2, selection) -> selection)
                                         .observeOn(AndroidSchedulers.mainThread())
-                                        .subscribe((testState2, throwable1) -> {
+                                        .subscribe((selection, throwable1) -> {
                                             if (throwable1 != null) {
-                                                iLogger.e(TAG, context.getString(R.string.error_failed_to_exit_test), throwable1);
+                                                mLogger.e(TAG, context.getString(R.string.error_failed_to_exit_test), throwable1);
                                             }
                                             mNavigator.pop();
                                             String title = context.getString(R.string.test_complete);
                                             mNavigator.push(Routes.TEST_SUMMARY_DIALOG,
                                                     TestSummarySVDialog.Args.newArgs(
-                                                            title, gradeCounts, totalAnswers, elapsedMs));
+                                                            title, gradeCounts, totalAnswers, elapsedMs,
+                                                            selection == null
+                                                                    ? null : selection.heldBackCardIds()));
                                             compositeDisposable.dispose();
                                         }));
                             } else {

@@ -24,7 +24,7 @@ import android.view.ViewGroup;
 import java.io.Serializable;
 
 import m.co.rh.id.a_flash_deck.R;
-import m.co.rh.id.a_flash_deck.base.model.TestMode;
+import m.co.rh.id.a_flash_deck.base.util.TestMode;
 import m.co.rh.id.a_flash_deck.base.ui.component.common.AppBarSV;
 import m.co.rh.id.anavigator.NavRoute;
 import m.co.rh.id.anavigator.StatefulView;

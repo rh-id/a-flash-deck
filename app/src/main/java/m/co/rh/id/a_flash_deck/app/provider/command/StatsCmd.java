@@ -35,7 +35,7 @@ import m.co.rh.id.a_flash_deck.base.entity.ReviewLog;
 import m.co.rh.id.a_flash_deck.base.model.CardLastReview;
 import m.co.rh.id.a_flash_deck.base.model.DeckDueCount;
 import m.co.rh.id.a_flash_deck.base.model.ReviewStats;
-import m.co.rh.id.a_flash_deck.base.model.ReviewStatsCalculator;
+import m.co.rh.id.a_flash_deck.base.util.ReviewStatsCalculator;
 import m.co.rh.id.aprovider.Provider;
 
 /**

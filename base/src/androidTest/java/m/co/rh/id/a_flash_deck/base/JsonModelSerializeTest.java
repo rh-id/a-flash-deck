@@ -75,6 +75,54 @@ public class JsonModelSerializeTest {
     }
 
     @Test
+    public void deserialize_deck_without_daily_limits() throws JSONException {
+        Date date = new Date();
+
+        Deck deck = new Deck();
+        deck.id = 1L;
+        deck.name = "test deck";
+        deck.createdDateTime = date;
+        deck.updatedDateTime = date;
+        deck.newCardsPerDay = 20;
+        deck.maxReviewsPerDay = 200;
+
+        JSONObject jsonObject = deck.toJson();
+        // old export files do not have the daily limit keys
+        jsonObject.remove("newCardsPerDay");
+        jsonObject.remove("maxReviewsPerDay");
+
+        Deck deserializedDeck = new Deck();
+        deserializedDeck.fromJson(jsonObject);
+
+        assertEquals(deck.id, deserializedDeck.id);
+        assertEquals(deck.name, deserializedDeck.name);
+        // missing keys parse as 0 = unlimited
+        assertEquals(0, deserializedDeck.newCardsPerDay);
+        assertEquals(0, deserializedDeck.maxReviewsPerDay);
+    }
+
+    @Test
+    public void serialize_deserialize_deck_with_daily_limits() throws JSONException {
+        Date date = new Date();
+
+        Deck deck = new Deck();
+        deck.id = 1L;
+        deck.name = "test deck";
+        deck.createdDateTime = date;
+        deck.updatedDateTime = date;
+        deck.newCardsPerDay = 20;
+        deck.maxReviewsPerDay = 200;
+
+        JSONObject jsonObject = deck.toJson();
+
+        Deck deserializedDeck = new Deck();
+        deserializedDeck.fromJson(jsonObject);
+
+        assertEquals(deck.newCardsPerDay, deserializedDeck.newCardsPerDay);
+        assertEquals(deck.maxReviewsPerDay, deserializedDeck.maxReviewsPerDay);
+    }
+
+    @Test
     public void serialize_deserialize_card() throws JSONException {
         Card card = new Card();
         card.id = 1L;

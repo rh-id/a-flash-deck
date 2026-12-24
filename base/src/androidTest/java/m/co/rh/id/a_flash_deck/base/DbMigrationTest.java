@@ -52,6 +52,8 @@ public class DbMigrationTest {
             + "-migration-test-18-19";
     private static final String TEST_DB_19_20 = DbMigrationTest.class.getName()
             + "-migration-test-19-20";
+    private static final String TEST_DB_20_21 = DbMigrationTest.class.getName()
+            + "-migration-test-20-21";
 
     @Rule
     public MigrationTestHelper helper;
@@ -291,6 +293,50 @@ public class DbMigrationTest {
         Assert.assertTrue(cursor.moveToFirst());
         Assert.assertEquals("fr-FR", cursor.getString(
                 cursor.getColumnIndexOrThrow("ttsLanguage")));
+        cursor.close();
+        migratedDb.close();
+    }
+
+    @Test
+    public void migrate20To21() throws IOException {
+        // Create the v20 database with an existing deck (the daily limit
+        // columns do not exist yet, ttsLanguage is still camelCase).
+        SupportSQLiteDatabase db = helper.createDatabase(TEST_DB_20_21, 20);
+        db.execSQL("INSERT INTO deck (name, created_date_time, updated_date_time, " +
+                "ttsLanguage) VALUES ('deck1', 100, 100, 'en')");
+        db.close();
+
+        // Run MIGRATION_20_21 and validate the resulting schema against v21.
+        SupportSQLiteDatabase migratedDb = helper.runMigrationsAndValidate(
+                TEST_DB_20_21, 21, true, DbMigration.MIGRATION_20_21);
+
+        // The renamed tts_language column carries the seeded value over
+        // (data preservation across the rename) and both new limit columns
+        // read back 0 (unlimited) for pre-existing rows — the
+        // data-preservation contract of this migration.
+        Cursor cursor = migratedDb.query(
+                "SELECT tts_language, new_cards_per_day, max_reviews_per_day " +
+                        "FROM deck WHERE id = 1");
+        Assert.assertTrue(cursor.moveToFirst());
+        Assert.assertEquals("en", cursor.getString(
+                cursor.getColumnIndexOrThrow("tts_language")));
+        Assert.assertEquals(0, cursor.getInt(
+                cursor.getColumnIndexOrThrow("new_cards_per_day")));
+        Assert.assertEquals(0, cursor.getInt(
+                cursor.getColumnIndexOrThrow("max_reviews_per_day")));
+        cursor.close();
+
+        // The new columns accept values.
+        migratedDb.execSQL("UPDATE deck SET new_cards_per_day = 20, " +
+                "max_reviews_per_day = 200 WHERE id = 1");
+        cursor = migratedDb.query(
+                "SELECT tts_language, new_cards_per_day, max_reviews_per_day " +
+                        "FROM deck WHERE id = 1");
+        Assert.assertTrue(cursor.moveToFirst());
+        Assert.assertEquals(20, cursor.getInt(
+                cursor.getColumnIndexOrThrow("new_cards_per_day")));
+        Assert.assertEquals(200, cursor.getInt(
+                cursor.getColumnIndexOrThrow("max_reviews_per_day")));
         cursor.close();
         migratedDb.close();
     }

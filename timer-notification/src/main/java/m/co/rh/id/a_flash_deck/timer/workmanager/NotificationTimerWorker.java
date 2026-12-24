@@ -41,7 +41,7 @@ import m.co.rh.id.a_flash_deck.base.dao.CardDao;
 import m.co.rh.id.a_flash_deck.base.dao.NotificationTimerDao;
 import m.co.rh.id.a_flash_deck.base.entity.Card;
 import m.co.rh.id.a_flash_deck.base.entity.NotificationTimer;
-import m.co.rh.id.a_flash_deck.base.model.NotificationTimeWindow;
+import m.co.rh.id.a_flash_deck.base.util.NotificationTimeWindow;
 import m.co.rh.id.alogger.ILogger;
 import m.co.rh.id.aprovider.Provider;
 

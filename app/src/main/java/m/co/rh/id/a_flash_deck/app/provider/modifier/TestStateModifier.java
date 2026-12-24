@@ -50,10 +50,11 @@ import m.co.rh.id.a_flash_deck.base.entity.Deck;
 import m.co.rh.id.a_flash_deck.base.entity.Test;
 import m.co.rh.id.a_flash_deck.base.exception.ValidationException;
 import m.co.rh.id.a_flash_deck.base.model.GradeUndo;
+import m.co.rh.id.a_flash_deck.base.model.LimitedStudySelection;
 import m.co.rh.id.a_flash_deck.base.model.McqOptions;
-import m.co.rh.id.a_flash_deck.base.model.ReviewScheduler;
+import m.co.rh.id.a_flash_deck.base.util.ReviewScheduler;
 import m.co.rh.id.a_flash_deck.base.model.TestEvent;
-import m.co.rh.id.a_flash_deck.base.model.TestMode;
+import m.co.rh.id.a_flash_deck.base.util.TestMode;
 import m.co.rh.id.a_flash_deck.base.model.TestState;
 import m.co.rh.id.a_flash_deck.base.provider.notifier.TestChangeNotifier;
 import m.co.rh.id.a_flash_deck.base.repository.StudyRepository;
@@ -365,31 +366,42 @@ public class TestStateModifier {
     }
 
     /**
-     * Starts a new test with all due or new cards across all decks.
+     * Starts a new test with all due or new cards across all decks, within
+     * the per-deck daily study limits.
      *
      * @return the newly started test state
-     * @throws ValidationException if no cards are due for study
+     * @throws ValidationException if no cards are selectable for study; when
+     * selectable cards were held back by the daily limits, the error is
+     * error_daily_limit_reached, otherwise error_no_due_cards
      */
     public Single<TestState> startAllDueTest() {
         return Single.fromCallable(() -> {
                     synchronized (mLock) {
-                        List<Card> cardList = mStudyRepository.get()
-                                .findDueCards(System.currentTimeMillis());
-                        if (cardList.isEmpty()) {
-                            throw new ValidationException(mAppContext.getString(R.string.error_no_due_cards));
+                        LimitedStudySelection selection = mStudyRepository.get()
+                                .findDueCardsLimited(System.currentTimeMillis());
+                        if (selection.totalSelected() == 0) {
+                            throw new ValidationException(mAppContext.getString(
+                                    selection.isOnlyHeldBack()
+                                            ? R.string.error_daily_limit_reached
+                                            : R.string.error_no_due_cards));
                         }
-                        return prepareTest(cardList, TestMode.normalize(
-                                mAppSharedPreferences.get().getLastTestMode()));
+                        return prepareTest(selection.getDueCards(), selection.getNewCards(),
+                                TestMode.normalize(
+                                        mAppSharedPreferences.get().getLastTestMode()));
                     }
                 })
                 .subscribeOn(Schedulers.from(mExecutorService.get()));
     }
 
     /**
-     * Starts a new test with the due or new cards of the given decks.
+     * Starts a new test with the due or new cards of the given decks,
+     * within the per-deck daily study limits.
      *
      * @return the newly started test state
-     * @throws ValidationException when the deck list is empty or no cards are due for study
+     * @throws ValidationException when the deck list is empty or no cards are
+     * selectable for study; when selectable cards were held back by the
+     * daily limits, the error is error_daily_limit_reached, otherwise
+     * error_no_due_cards
      */
     public Single<TestState> startDueTestForDecks(List<Deck> deckList) {
         return Single.fromCallable(() -> {
@@ -399,13 +411,18 @@ public class TestStateModifier {
                             for (Deck deck : deckList) {
                                 deckIds.add(deck.id);
                             }
-                            List<Card> cardList = mStudyRepository.get()
-                                    .findDueCardsByDeckIds(deckIds);
-                            if (cardList.isEmpty()) {
-                                throw new ValidationException(mAppContext.getString(R.string.error_no_due_cards));
+                            LimitedStudySelection selection = mStudyRepository.get()
+                                    .findDueCardsLimitedByDeckIds(deckIds,
+                                            System.currentTimeMillis());
+                            if (selection.totalSelected() == 0) {
+                                throw new ValidationException(mAppContext.getString(
+                                        selection.isOnlyHeldBack()
+                                                ? R.string.error_daily_limit_reached
+                                                : R.string.error_no_due_cards));
                             }
-                            return prepareTest(cardList, TestMode.normalize(
-                                    mAppSharedPreferences.get().getLastTestMode()));
+                            return prepareTest(selection.getDueCards(), selection.getNewCards(),
+                                    TestMode.normalize(
+                                            mAppSharedPreferences.get().getLastTestMode()));
                         } else {
                             throw new ValidationException(mAppContext.getString(R.string.error_no_due_cards));
                         }
@@ -438,10 +455,35 @@ public class TestStateModifier {
 
     @NonNull
     public TestState prepareTest(List<Card> cardList, int testMode) throws IOException {
-        if (cardList.isEmpty()) {
+        // delegate with the whole list as the due group, so Start Test keeps
+        // its exact single-shuffle behavior
+        return prepareTest(cardList, Collections.emptyList(), testMode);
+    }
+
+    /**
+     * Builds the test state from two card groups: each group is shuffled
+     * separately, then concatenated due-first, so a limited study session
+     * always starts with its due cards before the new cards. The rest of
+     * the flow (reversible-card randomization, state file, MCQ options,
+     * start notification) is identical to the single-list variant.
+     *
+     * @param dueCards due (already studied) cards of the session
+     * @param newCards new (never studied) cards of the session
+     */
+    @NonNull
+    public TestState prepareTest(List<Card> dueCards, List<Card> newCards, int testMode) throws IOException {
+        if ((dueCards == null || dueCards.isEmpty())
+                && (newCards == null || newCards.isEmpty())) {
             throw new ValidationException(mAppContext.getString(R.string.error_no_card_from_deck));
         } else {
-            Collections.shuffle(cardList);
+            List<Card> dueGroup = dueCards == null ? new ArrayList<>() : dueCards;
+            List<Card> newGroup = newCards == null ? new ArrayList<>() : newCards;
+            // shuffle each group separately, then concatenate due-first
+            Collections.shuffle(dueGroup);
+            Collections.shuffle(newGroup);
+            List<Card> cardList = new ArrayList<>(dueGroup.size() + newGroup.size());
+            cardList.addAll(dueGroup);
+            cardList.addAll(newGroup);
             for (Card card:cardList) {
                 Random random = new Random();
                 if(card.isReversibleQA){

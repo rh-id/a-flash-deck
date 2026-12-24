@@ -228,4 +228,14 @@
     <string name="widget_new_label">新卡</string>
     <string name="widget_no_due_cards">当前没有要学习的卡片</string>
     <string name="widget_updated_at">更新于 %1$s</string>
+
+    <!-- Daily study limits -->
+    <string name="deck_options">每日学习限制</string>
+    <string name="new_cards_per_day">每日新卡片数（0 = 不限制）</string>
+    <string name="max_reviews_per_day">每日最大复习数（0 = 不限制）</string>
+    <string name="study_defaults">学习默认设置</string>
+    <string name="study_defaults_summary">创建新牌组时预填的每日限制默认值。每个牌组可自行调整限制。</string>
+    <string name="study_more_with_count">继续学习（剩余 %1$d 张）</string>
+    <string name="error_daily_limit_reached">已达到每日学习限制。您可以在编辑牌组时调整限制。</string>
+    <string name="error_invalid_card_limit">每日限制不能为负数</string>
 </resources>

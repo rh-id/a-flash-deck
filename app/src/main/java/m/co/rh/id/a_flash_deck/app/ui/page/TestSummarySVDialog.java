@@ -24,21 +24,38 @@ import android.widget.Button;
 import android.widget.TextView;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 import m.co.rh.id.a_flash_deck.R;
-import m.co.rh.id.a_flash_deck.base.model.ReviewScheduler;
+import m.co.rh.id.a_flash_deck.app.provider.component.TestWorkflowCoordinator;
+import m.co.rh.id.a_flash_deck.base.util.ReviewScheduler;
+import m.co.rh.id.a_flash_deck.base.rx.RxDisposer;
 import m.co.rh.id.anavigator.NavRoute;
 import m.co.rh.id.anavigator.StatefulViewDialog;
 import m.co.rh.id.anavigator.annotation.NavInject;
+import m.co.rh.id.anavigator.component.INavigator;
+import m.co.rh.id.anavigator.component.RequireComponent;
+import m.co.rh.id.aprovider.Provider;
 
 /**
  * Dialog that shows the summary of a completed test session
  */
-public class TestSummarySVDialog extends StatefulViewDialog<Activity> implements View.OnClickListener {
+public class TestSummarySVDialog extends StatefulViewDialog<Activity> implements RequireComponent<Provider>, View.OnClickListener {
 
     @NavInject
     private transient NavRoute mNavRoute;
+    private transient RxDisposer mRxDisposer;
+    private transient TestWorkflowCoordinator mTestWorkflowCoordinator;
+
+    @Override
+    public void provideComponent(Provider provider) {
+        // app-scoped RxDisposer on purpose: the flow started by the
+        // study-more button must survive this dialog being popped
+        mRxDisposer = provider.get(RxDisposer.class);
+        mTestWorkflowCoordinator = new TestWorkflowCoordinator(provider, mRxDisposer);
+    }
 
     @Override
     protected View createView(Activity activity, ViewGroup container) {
@@ -61,9 +78,20 @@ public class TestSummarySVDialog extends StatefulViewDialog<Activity> implements
             textSummaryTotal.setText(activity.getString(R.string.test_summary_total, args.mTotalAnswers));
             textSummaryTime.setText(activity.getString(R.string.test_summary_time,
                     formatElapsedMs(args.mElapsedMs)));
+            // "Study more (N held back)" action, only offered when the daily
+            // study limits held cards back when the summary was opened. The
+            // card ids were captured then and are never re-queried on click.
+            Button buttonStudyMore = rootLayout.findViewById(R.id.button_study_more);
+            if (args.mHeldBackCardIds != null && !args.mHeldBackCardIds.isEmpty()) {
+                buttonStudyMore.setText(activity.getString(R.string.study_more_with_count,
+                        args.mHeldBackCardIds.size()));
+                buttonStudyMore.setVisibility(View.VISIBLE);
+            }
         }
         Button buttonOk = rootLayout.findViewById(R.id.button_ok);
         buttonOk.setOnClickListener(this);
+        Button buttonStudyMore = rootLayout.findViewById(R.id.button_study_more);
+        buttonStudyMore.setOnClickListener(this);
         return rootLayout;
     }
 
@@ -72,6 +100,15 @@ public class TestSummarySVDialog extends StatefulViewDialog<Activity> implements
         int viewId = view.getId();
         if (viewId == R.id.button_ok) {
             getNavigator().pop();
+        } else if (viewId == R.id.button_study_more) {
+            // read the ids and navigator before pop: dispose() releases the
+            // nav route of this dialog
+            Args args = Args.of(mNavRoute);
+            List<Long> cardIds = args == null || args.mHeldBackCardIds == null
+                    ? new ArrayList<>() : new ArrayList<>(args.mHeldBackCardIds);
+            INavigator navigator = getNavigator();
+            getNavigator().pop();
+            mTestWorkflowCoordinator.startHeldBackTestFlow(navigator, cardIds);
         }
     }
 
@@ -82,11 +119,18 @@ public class TestSummarySVDialog extends StatefulViewDialog<Activity> implements
 
     public static class Args implements Serializable {
         public static Args newArgs(String title, int[] gradeCounts, int totalAnswers, long elapsedMs) {
+            return newArgs(title, gradeCounts, totalAnswers, elapsedMs, null);
+        }
+
+        public static Args newArgs(String title, int[] gradeCounts, int totalAnswers,
+                                   long elapsedMs, List<Long> heldBackCardIds) {
             Args args = new Args();
             args.mTitle = title;
             args.mGradeCounts = gradeCounts;
             args.mTotalAnswers = totalAnswers;
             args.mElapsedMs = elapsedMs;
+            args.mHeldBackCardIds = heldBackCardIds == null
+                    ? null : new ArrayList<>(heldBackCardIds);
             return args;
         }
 
@@ -108,5 +152,10 @@ public class TestSummarySVDialog extends StatefulViewDialog<Activity> implements
         private int[] mGradeCounts;
         private int mTotalAnswers;
         private long mElapsedMs;
+        // card ids held back by the daily study limits at summary-open time
+        // (null/empty when none, also null when deserialized from a state
+        // written by an older app version, in which case the button stays
+        // hidden)
+        private ArrayList<Long> mHeldBackCardIds;
     }
 }

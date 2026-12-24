@@ -227,4 +227,14 @@
     <string name="widget_new_label">Nouvelles</string>
     <string name="widget_no_due_cards">Rien à réviser pour le moment</string>
     <string name="widget_updated_at">Mis à jour %1$s</string>
+
+    <!-- Daily study limits -->
+    <string name="deck_options">Limites quotidiennes</string>
+    <string name="new_cards_per_day">Nouvelles cartes par jour ( 0 = illimité )</string>
+    <string name="max_reviews_per_day">Révisions maximum par jour ( 0 = illimité )</string>
+    <string name="study_defaults">Valeurs par défaut d\'étude</string>
+    <string name="study_defaults_summary">Limites quotidiennes par défaut proposées à la création d\'un nouveau paquet. Chaque paquet peut ajuster ses propres limites.</string>
+    <string name="study_more_with_count">Étudier plus ( %1$d en attente )</string>
+    <string name="error_daily_limit_reached">Limite quotidienne atteinte. Vous pouvez l\'ajuster en modifiant le paquet.</string>
+    <string name="error_invalid_card_limit">Les limites quotidiennes ne peuvent pas être négatives</string>
 </resources>

@@ -230,6 +230,97 @@ public class TestWorkflowCoordinator {
     }
 
     /**
+     * Starts a new test with the given held-back card ids, the
+     * "Study more (N held back)" action of the test summary dialog. The ids
+     * were captured at summary-open time from the limited study selection
+     * and are never re-queried on click. Same active-test confirm guard as
+     * the other flows.
+     */
+    public void startHeldBackTestFlow(INavigator navigator, List<Long> cardIds) {
+        mRxDisposer.add("onClick_heldBack_startTest",
+                mProvider.get(TestStateModifier.class)
+                        .getActiveTest()
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe((testStateOpt, throwable) -> {
+                    if (throwable != null) {
+                        String title = mProvider.getContext().getString(R.string.title_error);
+                        navigator.push(Routes.COMMON_MESSAGE_DIALOG,
+                                mCommonNavConfig.args_commonMessageDialog(title, throwable.getMessage()));
+                        mProvider.get(ILogger.class).e(
+                                TAG,
+                                throwable.getMessage(), throwable);
+                    } else {
+                        if (testStateOpt.isPresent()) {
+                            Context svContext = mProvider.getContext();
+                            String title = svContext.getString(R.string.title_confirm);
+                            String content = svContext.getString(R.string.test_session_exist_confirm_start_new);
+                            navigator.push(Routes.COMMON_BOOLEAN_DIALOG,
+                                    mCommonNavConfig.args_commonBooleanDialog(title, content),
+                                    (navigator1, navRoute, activity, currentView) -> {
+                                        Provider provider = (Provider) navigator1.getNavConfiguration().getRequiredComponent();
+                                        CommonNavConfig commonNavConfig1 = provider.get(CommonNavConfig.class);
+                                        if (commonNavConfig1.result_commonBooleanDialog(navRoute)) {
+                                            Context context = provider.getContext();
+                                            CompositeDisposable compositeDisposable = new CompositeDisposable();
+                                            ExecutorService executorService = provider.get(ExecutorService.class);
+                                            compositeDisposable.add(
+                                                    provider.get(TestStateModifier.class)
+                                                            .stopActiveTest()
+                                                            .subscribeOn(Schedulers.from(executorService))
+                                                            .flatMap(testState1 ->
+                                                                    provider.get(TestStateModifier.class)
+                                                                            .startTestWithCardIds(cardIds))
+                                                            .observeOn(AndroidSchedulers.mainThread())
+                                                            .subscribe((testState, throwable1) -> {
+                                                                if (throwable1 != null) {
+                                                                    Throwable cause1 = throwable1.getCause();
+                                                                    if (cause1 == null)
+                                                                        cause1 = throwable1;
+                                                                    provider.get(ILogger.class).e(
+                                                                            TAG,
+                                                                            context.getString(R.string.error_starting_test), cause1);
+                                                                } else {
+                                                                    navigator1.push(Routes.TEST);
+                                                                }
+                                                                compositeDisposable.dispose();
+                                                            })
+                                            );
+                                        }
+                                    });
+                        } else {
+                            startHeldBackTestDirectFlow(navigator, cardIds);
+                        }
+                    }
+                })
+        );
+    }
+
+    /**
+     * Starts the held-back card test directly (no active test running).
+     */
+    private void startHeldBackTestDirectFlow(INavigator navigator, List<Long> cardIds) {
+        CompositeDisposable compositeDisposable = new CompositeDisposable();
+        compositeDisposable.add(
+                mProvider.get(TestStateModifier.class)
+                        .startTestWithCardIds(cardIds)
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe((testState, throwable1) -> {
+                            if (throwable1 != null) {
+                                Throwable cause1 = throwable1.getCause();
+                                if (cause1 == null)
+                                    cause1 = throwable1;
+                                mProvider.get(ILogger.class).e(
+                                        TAG,
+                                        mProvider.getContext().getString(R.string.error_starting_test), cause1);
+                            } else {
+                                navigator.push(Routes.TEST);
+                            }
+                            compositeDisposable.dispose();
+                        })
+        );
+    }
+
+    /**
      * Starts the test flow with suggested cards (flash bot).
      */
     public void startTestWithSuggestionsFlow(INavigator navigator) {

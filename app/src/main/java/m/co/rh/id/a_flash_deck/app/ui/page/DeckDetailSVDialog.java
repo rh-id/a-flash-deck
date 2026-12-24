@@ -40,11 +40,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+import co.rh.id.lib.rx3_utils.subject.SerialBehaviorSubject;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import m.co.rh.id.a_flash_deck.R;
 import m.co.rh.id.a_flash_deck.app.provider.command.NewDeckCmd;
 import m.co.rh.id.a_flash_deck.app.provider.command.UpdateDeckCmd;
+import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.component.AudioService;
 import m.co.rh.id.a_flash_deck.base.entity.Deck;
 import m.co.rh.id.a_flash_deck.base.provider.IStatefulViewProvider;
@@ -53,30 +54,50 @@ import m.co.rh.id.alogger.ILogger;
 import m.co.rh.id.anavigator.NavRoute;
 import m.co.rh.id.anavigator.StatefulViewDialog;
 import m.co.rh.id.anavigator.annotation.NavInject;
+import m.co.rh.id.anavigator.component.RequireComponent;
 import m.co.rh.id.aprovider.Provider;
 
-public class DeckDetailSVDialog extends StatefulViewDialog<Activity> implements View.OnClickListener, TextWatcher, AdapterView.OnItemSelectedListener {
+public class DeckDetailSVDialog extends StatefulViewDialog<Activity> implements RequireComponent<Provider>, View.OnClickListener, TextWatcher, AdapterView.OnItemSelectedListener {
     private static String TAG = DeckDetailSVDialog.class.getName();
 
     @NavInject
     private transient NavRoute mNavRoute;
-    @NavInject
-    private transient Provider mProvider;
     private transient Provider mSvProvider;
+    private transient AppSharedPreferences mAppSharedPreferences;
+    private transient RxDisposer mRxDisposer;
     private transient NewDeckCmd mNewDeckCmd;
+    private transient ILogger mLogger;
+    private transient AudioService mAudioService;
     private Deck mDeck;
     private String mTitle;
-    private transient BehaviorSubject<String> mTitleSubject;
-    private transient BehaviorSubject<String> mNameSubject;
+    // non-transient so the latest title/name survive process death via serialization
+    private SerialBehaviorSubject<String> mTitleSubject;
+    private SerialBehaviorSubject<String> mNameSubject;
+    private transient EditText mEditTextNewCardsPerDay;
+    private transient EditText mEditTextMaxReviewsPerDay;
     private transient View mTtsLanguageContainer;
     private transient Spinner mTtsLanguageSpinner;
     private transient ArrayAdapter<String> mTtsLanguageAdapter;
-    private transient List<Locale> mTtsLocales;
-    private transient boolean mTtsLanguageAvailable;
+    private List<Locale> mTtsLocales;
+    private boolean mTtsLanguageAvailable;
 
     public DeckDetailSVDialog() {
         // no need navigator as this will be used as main route and will not be re-used as other SV component
         super(null);
+    }
+
+    @Override
+    public void provideComponent(Provider provider) {
+        mSvProvider = provider.get(IStatefulViewProvider.class);
+        mAppSharedPreferences = mSvProvider.get(AppSharedPreferences.class);
+        mRxDisposer = mSvProvider.get(RxDisposer.class);
+        if (isUpdate()) {
+            mNewDeckCmd = mSvProvider.get(UpdateDeckCmd.class);
+        } else {
+            mNewDeckCmd = mSvProvider.get(NewDeckCmd.class);
+        }
+        mLogger = mSvProvider.get(ILogger.class);
+        mAudioService = mSvProvider.get(AudioService.class);
     }
 
     @Override
@@ -86,46 +107,50 @@ public class DeckDetailSVDialog extends StatefulViewDialog<Activity> implements 
         mDeck.name = "";
         if (isUpdate()) {
             mDeck = getArgs().getDeck();
+        } else {
+            // pre-fill the daily study limits of a NEW deck from the global
+            // defaults. Stamped ONLY in this create branch on purpose: the
+            // update branch shares this state with UpdateDeckCmd, stamping
+            // there would reset an existing deck's limits on every edit.
+            mDeck.newCardsPerDay = mAppSharedPreferences.getNewCardsPerDay();
+            mDeck.maxReviewsPerDay = mAppSharedPreferences.getMaxReviewsPerDay();
         }
-    }
-
-    @Override
-    protected View createView(Activity activity, ViewGroup container) {
-        if (mSvProvider != null) {
-            mSvProvider.dispose();
-        }
-        mSvProvider = mProvider.get(IStatefulViewProvider.class);
         if(isUpdate()){
             mTitle = activity.getString(R.string.title_edit_deck);
         }else{
             mTitle = activity.getString(R.string.title_add_deck);
         }
+    }
 
+    @Override
+    protected View createView(Activity activity, ViewGroup container) {
         View view = activity.getLayoutInflater().inflate(R.layout.dialog_deck_detail, container, false);
-        setTitleSubject();
-        setNameSubject();
+        mTitleSubject = seedSubject(mTitleSubject, mTitle);
+        mNameSubject = seedSubject(mNameSubject, mDeck.name);
         TextView textViewTitle = view.findViewById(R.id.text_title);
         EditText editTextName = view.findViewById(R.id.edit_text_name);
         editTextName.addTextChangedListener(this);
+        // apply the deck's current limits before attaching the listeners so
+        // initialization does not write back
+        EditText editTextNewCardsPerDay = view.findViewById(R.id.edit_text_new_cards_per_day);
+        editTextNewCardsPerDay.setText(String.valueOf(mDeck.newCardsPerDay));
+        editTextNewCardsPerDay.addTextChangedListener(this);
+        mEditTextNewCardsPerDay = editTextNewCardsPerDay;
+        EditText editTextMaxReviewsPerDay = view.findViewById(R.id.edit_text_max_reviews_per_day);
+        editTextMaxReviewsPerDay.setText(String.valueOf(mDeck.maxReviewsPerDay));
+        editTextMaxReviewsPerDay.addTextChangedListener(this);
+        mEditTextMaxReviewsPerDay = editTextMaxReviewsPerDay;
         Button buttonCancel = view.findViewById(R.id.button_cancel);
         buttonCancel.setOnClickListener(this);
         Button buttonSave = view.findViewById(R.id.button_save);
         buttonSave.setOnClickListener(this);
-        if (mNewDeckCmd == null) {
-            Args args = Args.of(mNavRoute);
-            if (args != null && args.isUpdate()) {
-                mNewDeckCmd = mSvProvider.get(UpdateDeckCmd.class);
-            } else {
-                mNewDeckCmd = mSvProvider.get(NewDeckCmd.class);
-            }
-        }
-        mSvProvider.get(RxDisposer.class).add("titleChanged", mTitleSubject
+        mRxDisposer.add("titleChanged", mTitleSubject.getSubject()
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(textViewTitle::setText));
-        mSvProvider.get(RxDisposer.class).add("nameChanged", mNameSubject
+        mRxDisposer.add("nameChanged", mNameSubject.getSubject()
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(editTextName::setText));
-        mSvProvider.get(RxDisposer.class).add("nameValid",
+        mRxDisposer.add("nameValid",
                 mNewDeckCmd.getNameValidation()
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe(s -> {
@@ -160,18 +185,22 @@ public class DeckDetailSVDialog extends StatefulViewDialog<Activity> implements 
             mSvProvider.dispose();
             mSvProvider = null;
         }
+        mAppSharedPreferences = null;
+        mRxDisposer = null;
         mNewDeckCmd = null;
         mNavRoute = null;
         mDeck = null;
         mTitle = null;
         if (mTitleSubject != null) {
-            mTitleSubject.onComplete();
+            mTitleSubject.getSubject().onComplete();
             mTitleSubject = null;
         }
         if (mNameSubject != null) {
-            mNameSubject.onComplete();
+            mNameSubject.getSubject().onComplete();
             mNameSubject = null;
         }
+        mEditTextNewCardsPerDay = null;
+        mEditTextMaxReviewsPerDay = null;
         mTtsLanguageContainer = null;
         mTtsLanguageSpinner = null;
         mTtsLanguageAdapter = null;
@@ -188,21 +217,13 @@ public class DeckDetailSVDialog extends StatefulViewDialog<Activity> implements 
         return args != null && args.isUpdate();
     }
 
-    private void setNameSubject() {
-        String name = mDeck.name;
-        if (mNameSubject == null) {
-            mNameSubject = BehaviorSubject.createDefault(name);
-        } else {
-            mNameSubject.onNext(name);
+    private <E extends Serializable> SerialBehaviorSubject<E> seedSubject(
+            SerialBehaviorSubject<E> subject, E value) {
+        if (subject == null) {
+            return new SerialBehaviorSubject<>(value);
         }
-    }
-
-    private void setTitleSubject() {
-        if (mTitleSubject == null) {
-            mTitleSubject = BehaviorSubject.createDefault(mTitle);
-        } else {
-            mTitleSubject.onNext(mTitle);
-        }
+        subject.onNext(value);
+        return subject;
     }
 
     @Override
@@ -210,7 +231,7 @@ public class DeckDetailSVDialog extends StatefulViewDialog<Activity> implements 
         int id = view.getId();
         if (id == R.id.button_save) {
             if (mNewDeckCmd.valid(mDeck)) {
-                mSvProvider.get(RxDisposer.class)
+                mRxDisposer
                         .add("newDeck", mNewDeckCmd.execute(mDeck)
                                 .observeOn(AndroidSchedulers.mainThread())
                                 .subscribe((deck, throwable) -> {
@@ -226,10 +247,10 @@ public class DeckDetailSVDialog extends StatefulViewDialog<Activity> implements 
                                         successMessage = context.getString(R.string.success_adding_new_deck, deck.name);
                                     }
                                     if (throwable != null) {
-                                        mSvProvider.get(ILogger.class)
+                                        mLogger
                                                 .e(TAG, errorMessage, throwable);
                                     } else {
-                                        mSvProvider.get(ILogger.class)
+                                        mLogger
                                                 .i(TAG, successMessage);
                                     }
                                     getNavigator().pop(Result.newResult(deck)); // use pop to dismiss current dialog
@@ -257,8 +278,27 @@ public class DeckDetailSVDialog extends StatefulViewDialog<Activity> implements 
             // invoke this TextWatcher after dispose() released the fields
             return;
         }
-        mDeck.name = editable.toString();
+        if (mEditTextNewCardsPerDay != null && editable == mEditTextNewCardsPerDay.getText()) {
+            mDeck.newCardsPerDay = parseCardLimit(editable.toString());
+        } else if (mEditTextMaxReviewsPerDay != null && editable == mEditTextMaxReviewsPerDay.getText()) {
+            mDeck.maxReviewsPerDay = parseCardLimit(editable.toString());
+        } else {
+            mDeck.name = editable.toString();
+        }
         mNewDeckCmd.valid(mDeck);
+    }
+
+    /**
+     * Parses a numeric daily-limit input; a cleared field counts as
+     * 0 = unlimited and unparsable intermediate input falls back to 0
+     * (inputType is number, so this is only the briefly-cleared state)
+     */
+    private static int parseCardLimit(String text) {
+        try {
+            return Integer.parseInt(text.trim());
+        } catch (NumberFormatException numberFormatException) {
+            return 0;
+        }
     }
 
     @Override
@@ -290,12 +330,11 @@ public class DeckDetailSVDialog extends StatefulViewDialog<Activity> implements 
         mTtsLanguageContainer = view.findViewById(R.id.container_tts_language);
         // keep the row hidden until the engine reports itself available
         mTtsLanguageContainer.setVisibility(View.GONE);
-        AudioService audioService = mSvProvider.get(AudioService.class);
         // trigger the lazy engine init, the subscription below populates
         // the spinner once the engine is ready
-        audioService.getAvailableLanguages();
-        mSvProvider.get(RxDisposer.class).add("ttsLanguageAvailability",
-                audioService.getSpeechAvailabilitySubject()
+        mAudioService.getAvailableLanguages();
+        mRxDisposer.add("ttsLanguageAvailability",
+                mAudioService.getSpeechAvailabilitySubject()
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe(this::handleTtsLanguageAvailability));
     }
@@ -317,7 +356,7 @@ public class DeckDetailSVDialog extends StatefulViewDialog<Activity> implements 
     private void updateTtsLanguageEntries() {
         Context context = mSvProvider.getContext();
         List<Locale> availableLocales = new ArrayList<>(
-                mSvProvider.get(AudioService.class).getAvailableLanguages());
+                mAudioService.getAvailableLanguages());
         Collections.sort(availableLocales, (left, right) ->
                 left.getDisplayName().compareToIgnoreCase(right.getDisplayName()));
         mTtsLocales.clear();

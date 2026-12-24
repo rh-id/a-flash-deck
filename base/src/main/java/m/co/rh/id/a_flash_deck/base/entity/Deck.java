@@ -55,8 +55,22 @@ public class Deck implements Serializable, Cloneable {
      * Text-to-speech language (BCP-47 tag e.g. fr-FR) used to read the
      * cards of this deck, null means system default
      */
-    @ColumnInfo(name = "ttsLanguage")
+    @ColumnInfo(name = "tts_language")
     public String ttsLanguage;
+
+    /**
+     * Daily cap of new (never studied) cards introduced per day for this
+     * deck, 0 = unlimited
+     */
+    @ColumnInfo(name = "new_cards_per_day")
+    public int newCardsPerDay;
+
+    /**
+     * Daily cap of review (not new) cards answered per day for this deck,
+     * 0 = unlimited
+     */
+    @ColumnInfo(name = "max_reviews_per_day")
+    public int maxReviewsPerDay;
 
     @Override
     public boolean equals(Object o) {
@@ -67,12 +81,15 @@ public class Deck implements Serializable, Cloneable {
                 Objects.equals(name, deck.name) &&
                 Objects.equals(createdDateTime, deck.createdDateTime) &&
                 Objects.equals(updatedDateTime, deck.updatedDateTime) &&
-                Objects.equals(ttsLanguage, deck.ttsLanguage);
+                Objects.equals(ttsLanguage, deck.ttsLanguage) &&
+                Objects.equals(newCardsPerDay, deck.newCardsPerDay) &&
+                Objects.equals(maxReviewsPerDay, deck.maxReviewsPerDay);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, createdDateTime, updatedDateTime, ttsLanguage);
+        return Objects.hash(id, name, createdDateTime, updatedDateTime, ttsLanguage,
+                newCardsPerDay, maxReviewsPerDay);
     }
 
     @Override
@@ -92,6 +109,8 @@ public class Deck implements Serializable, Cloneable {
                 ", createdDateTime=" + createdDateTime +
                 ", updatedDateTime=" + updatedDateTime +
                 ", ttsLanguage='" + ttsLanguage + '\'' +
+                ", newCardsPerDay=" + newCardsPerDay +
+                ", maxReviewsPerDay=" + maxReviewsPerDay +
                 '}';
     }
 
@@ -114,6 +133,8 @@ public class Deck implements Serializable, Cloneable {
         jsonObject.put("createdDateTime", createdDateTimeStr);
         jsonObject.put("updatedDateTime", updatedDateTimeStr);
         jsonObject.put("ttsLanguage", ttsLanguageStr);
+        jsonObject.put("newCardsPerDay", newCardsPerDay);
+        jsonObject.put("maxReviewsPerDay", maxReviewsPerDay);
         return jsonObject;
     }
 
@@ -135,6 +156,18 @@ public class Deck implements Serializable, Cloneable {
             }
         } catch (JSONException jsonException) {
             // leave blank
+        }
+        try {
+            newCardsPerDay = jsonObject.getInt("newCardsPerDay");
+        } catch (JSONException jsonException) {
+            // old export files do not have the key, 0 = unlimited
+            newCardsPerDay = 0;
+        }
+        try {
+            maxReviewsPerDay = jsonObject.getInt("maxReviewsPerDay");
+        } catch (JSONException jsonException) {
+            // old export files do not have the key, 0 = unlimited
+            maxReviewsPerDay = 0;
         }
     }
 }

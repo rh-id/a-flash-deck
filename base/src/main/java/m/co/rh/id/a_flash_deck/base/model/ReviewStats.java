@@ -22,7 +22,7 @@ import java.util.List;
 
 /**
  * Immutable snapshot of the review statistics shown on the statistics page.
- * All values are computed by {@link ReviewStatsCalculator}.
+ * All values are computed by {@link m.co.rh.id.a_flash_deck.base.util.ReviewStatsCalculator}.
  */
 public class ReviewStats implements Serializable {
 
@@ -51,7 +51,7 @@ public class ReviewStats implements Serializable {
      * Review speed per day of the last 30 days, oldest day first, today
      * last: mean time in ms from card shown to answer revealed of the
      * day's valid timing samples (see
-     * {@link ReviewStatsCalculator#MAX_VALID_TIME_BEFORE_REVEAL_MS}),
+     * {@link m.co.rh.id.a_flash_deck.base.util.ReviewStatsCalculator#MAX_VALID_TIME_BEFORE_REVEAL_MS}),
      * 0 when a day has no valid sample. Never uses timeAfterRevealMs
      */
     public int[] dailyAvgSpeedMs;

@@ -112,7 +112,9 @@ public class AppShortcutHandler implements ProviderDisposable {
         // dynamic shortcuts persist across process death, so this also
         // repairs a stale label left by a killed process
         mExecutorService.get().execute(() ->
-                updateStudyDueShortcut(mStudyRepository.get().getDueCardCount()));
+                updateStudyDueShortcut(mStudyRepository.get()
+                        .getLimitedDueCounts(System.currentTimeMillis())
+                        .totalLimitedCount));
     }
 
     /**
@@ -221,7 +223,8 @@ public class AppShortcutHandler implements ProviderDisposable {
      * used instead of setDynamicShortcuts so any other dynamic shortcuts
      * are not clobbered.
      *
-     * @param dueCount the current number of due/new cards
+     * @param dueCount the current number of due/new cards within the
+     *                 daily study limits
      */
     public synchronized void updateStudyDueShortcut(int dueCount) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {

@@ -33,7 +33,7 @@ import m.co.rh.id.a_flash_deck.app.provider.command.StatsCmd;
 import m.co.rh.id.a_flash_deck.app.ui.component.stats.BarChartSV;
 import m.co.rh.id.a_flash_deck.base.model.DeckDueCount;
 import m.co.rh.id.a_flash_deck.base.model.ReviewStats;
-import m.co.rh.id.a_flash_deck.base.model.ReviewStatsCalculator;
+import m.co.rh.id.a_flash_deck.base.util.ReviewStatsCalculator;
 import m.co.rh.id.a_flash_deck.base.model.TrueRetention;
 import m.co.rh.id.a_flash_deck.base.provider.IStatefulViewProvider;
 import m.co.rh.id.a_flash_deck.base.provider.notifier.DeckChangeNotifier;

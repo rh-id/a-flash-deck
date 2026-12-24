@@ -15,7 +15,7 @@
  *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package m.co.rh.id.a_flash_deck.base.model;
+package m.co.rh.id.a_flash_deck.base.util;
 
 /**
  * Selection of the active test mode, stored as an int shared preference

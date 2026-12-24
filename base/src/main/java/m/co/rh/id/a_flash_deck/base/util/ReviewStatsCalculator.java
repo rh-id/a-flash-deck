@@ -15,7 +15,7 @@
  *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package m.co.rh.id.a_flash_deck.base.model;
+package m.co.rh.id.a_flash_deck.base.util;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -28,6 +28,10 @@ import java.util.Map;
 import java.util.Set;
 
 import m.co.rh.id.a_flash_deck.base.entity.ReviewLog;
+import m.co.rh.id.a_flash_deck.base.model.CardLastReview;
+import m.co.rh.id.a_flash_deck.base.model.DeckDueCount;
+import m.co.rh.id.a_flash_deck.base.model.ReviewStats;
+import m.co.rh.id.a_flash_deck.base.model.TrueRetention;
 
 /**
  * Static utility that computes {@link ReviewStats} from the raw study data.
@@ -68,6 +72,22 @@ public final class ReviewStatsCalculator {
     }
 
     /**
+     * @return epoch ms of local midnight (00:00:00.000) of the calendar day
+     * of the given reference date, the day boundary the day bucketing of
+     * {@link #compute} compares timestamps with. Shared by the statistics
+     * window start and the "done today" queries of the daily study limits
+     */
+    public static long startOfDayMs(Date now) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime(now);
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+        return calendar.getTimeInMillis();
+    }
+
+    /**
      * @return epoch ms of local midnight of the first day of the review
      * statistics window (the day 29 days before the given reference date),
      * the same calendar-day boundary the day bucketing of
@@ -78,11 +98,7 @@ public final class ReviewStatsCalculator {
      */
     public static long reviewWindowStartMs(Date now) {
         Calendar calendar = Calendar.getInstance();
-        calendar.setTime(now);
-        calendar.set(Calendar.HOUR_OF_DAY, 0);
-        calendar.set(Calendar.MINUTE, 0);
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
+        calendar.setTimeInMillis(startOfDayMs(now));
         calendar.add(Calendar.DAY_OF_MONTH, -DAILY_REVIEW_DAYS + 1);
         return calendar.getTimeInMillis();
     }

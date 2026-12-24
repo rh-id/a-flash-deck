@@ -29,7 +29,7 @@ import java.io.File;
 import java.io.Serializable;
 
 import m.co.rh.id.a_flash_deck.base.R;
-import m.co.rh.id.a_flash_deck.util.UiUtils;
+import m.co.rh.id.a_flash_deck.base.util.UiUtils;
 import m.co.rh.id.anavigator.NavRoute;
 import m.co.rh.id.anavigator.StatefulView;
 import m.co.rh.id.anavigator.annotation.NavInject;

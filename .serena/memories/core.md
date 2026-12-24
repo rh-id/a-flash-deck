@@ -1,6 +1,6 @@
 # a-flash-deck — core map
 
-Android flash-card study app (GPL-3, repo `rh-id/a-flash-deck`, package `m.co.rh.id.a_flash_deck`, v2.3.0 / versionCode 63). Java-only Android app built on the author's own DI/navigation libraries, not mainstream stacks.
+Android flash-card study app (GPL-3, repo `rh-id/a-flash-deck`, package `m.co.rh.id.a_flash_deck`, v2.7.0 / versionCode 67). Java-only Android app built on the author's own DI/navigation libraries, not mainstream stacks.
 
 ## Module map (Gradle, Groovy DSL)
 - `:app` — application module: all main UI pages, Anki `.apkg` import/export, test/quizzing flow, notification handling, home-screen shortcuts. Depends on all modules below. Class map: `mem:app/core`.
@@ -14,8 +14,9 @@ Android flash-card study app (GPL-3, repo `rh-id/a-flash-deck`, package `m.co.rh
 - `app/.../app/CardShowActivity.java` — home-screen shortcut: shows a random card.
 
 ## Key cross-cutting pieces
-- SM-2-lite spaced-repetition scheduling: `base/.../base/model/ReviewScheduler.java`; state persisted in Room table `card_review_state` (ease, interval, repetitions, lapses, dueDateTime, suspended).
-- Study analytics: append-only `review_log` table (DB v17 adds per-answer timing columns) written by `StudyRepository`, aggregated by `ReviewStatsCalculator`, surfaced in `:app` `StatisticsPage`/`StatsCmd`; per-deck due counts via `DeckDueCount`.
+- Spaced-repetition scheduling (SM-2-lite + FSRS-6 dual-write): `base/.../base/util/ReviewScheduler.java` + `FsrsScheduler.java` (+ `FsrsParams`, `SchedulerMode`); state persisted in Room table `card_review_state` (ease, interval, repetitions, lapses, dueDateTime, suspended, stability, difficulty); app-wide scheduler mode/desired retention in `AppSharedPreferences` + `rescheduleAllForSchedulerChange`.
+- Per-deck daily study limits (#44): `deck` columns `new_cards_per_day`/`max_reviews_per_day` (0=unlimited; existing decks unlimited, new decks pre-filled 20/200 from Settings "Study defaults"); day counts derived from `review_log` (reviews-done excludes AGAIN; introduced-today = first answer today); shared limited-selection path in `StudyRepository` (`getLimitedDueCounts`/`findDueCardsLimited*`) feeds home button, deck badges, widget, shortcut AND session build (due-first, then new; held-back → "Study more" on summary); Start Test/bot/notification flows bypass limits; all pure math in `base/util/DailyLimitCalculator`.
+- Study analytics: append-only `review_log` table (per-answer timing columns since DB v17) written by `StudyRepository`, aggregated by `ReviewStatsCalculator`, surfaced in `:app` `StatisticsPage`/`StatsCmd` (stats keep TRUE totals, not limited); per-deck due counts via `DeckDueCount`.
 - Quiz engine + resume-after-restart: `app/.../app/provider/modifier/TestStateModifier.java` (Java-serializes `TestState` to a file referenced by `Test.stateFileLocation`).
 - Deck JSON import/export format (`Decks.json` inside a zip; multi-line JSON accepted since 2.1.0, releases ≤2.0.0 need a single line): `docs/deck-json-schema.md`; tooling in `mem:suggested_commands`.
 

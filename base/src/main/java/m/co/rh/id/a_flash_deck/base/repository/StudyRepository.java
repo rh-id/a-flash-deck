@@ -17,27 +17,38 @@
 
 package m.co.rh.id.a_flash_deck.base.repository;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.dao.CardReviewStateDao;
+import m.co.rh.id.a_flash_deck.base.dao.DeckDao;
 import m.co.rh.id.a_flash_deck.base.dao.ReviewLogDao;
 import m.co.rh.id.a_flash_deck.base.dao.StudyDao;
 import m.co.rh.id.a_flash_deck.base.entity.Card;
 import m.co.rh.id.a_flash_deck.base.entity.CardReviewState;
+import m.co.rh.id.a_flash_deck.base.entity.Deck;
 import m.co.rh.id.a_flash_deck.base.entity.ReviewLog;
-import m.co.rh.id.a_flash_deck.base.model.FsrsScheduler;
-import m.co.rh.id.a_flash_deck.base.model.FsrsParams;
+import m.co.rh.id.a_flash_deck.base.util.DailyLimitCalculator;
+import m.co.rh.id.a_flash_deck.base.model.DeckDueCount;
+import m.co.rh.id.a_flash_deck.base.util.FsrsScheduler;
+import m.co.rh.id.a_flash_deck.base.util.FsrsParams;
 import m.co.rh.id.a_flash_deck.base.model.GradeUndo;
-import m.co.rh.id.a_flash_deck.base.model.ReviewScheduler;
+import m.co.rh.id.a_flash_deck.base.model.LimitedDueCounts;
+import m.co.rh.id.a_flash_deck.base.model.LimitedStudySelection;
+import m.co.rh.id.a_flash_deck.base.util.ReviewScheduler;
 import m.co.rh.id.a_flash_deck.base.model.ReviewStateSnapshot;
-import m.co.rh.id.a_flash_deck.base.model.SchedulerMode;
+import m.co.rh.id.a_flash_deck.base.util.ReviewStatsCalculator;
+import m.co.rh.id.a_flash_deck.base.util.SchedulerMode;
 import m.co.rh.id.a_flash_deck.base.room.AppDatabase;
 
 /**
@@ -352,31 +363,149 @@ public class StudyRepository {
     }
 
     /**
-     * @return total count of due or new cards across all decks
+     * Limited counts of due/new cards across all decks, after applying the
+     * per-deck daily study limits (deck.newCardsPerDay / deck.maxReviewsPerDay,
+     * 0 = unlimited). The count surfaces (home button, widget, shortcut,
+     * deck badges) report these numbers; the statistics page keeps the true
+     * totals. Computed through the EXACT same trim that
+     * {@link #findDueCardsLimited(long)} uses to assemble a session, so a
+     * count and a session started at the same moment always agree.
+     *
+     * @param now the reference "now" used for the selectable queries and
+     *            the start-of-day boundary of the done-today counts
      */
-    public int getDueCardCount() {
-        return mStudyDao.countDueAndNewCards(System.currentTimeMillis());
+    public LimitedDueCounts getLimitedDueCounts(long now) {
+        LimitedComputation computation = computeLimitedSelection(null, now);
+        LimitedStudySelection selection = computation.selection;
+        LimitedDueCounts limitedDueCounts = new LimitedDueCounts();
+        limitedDueCounts.totalLimitedCount = selection.totalSelected();
+        List<DeckDueCount> deckLimitedCounts = new ArrayList<>();
+        Map<Long, Integer> selectedByDeckId = DailyLimitCalculator.countSelectedByDeckId(
+                selection.getDueCards());
+        Map<Long, Integer> newSelectedByDeckId = DailyLimitCalculator.countSelectedByDeckId(
+                selection.getNewCards());
+        // merge the due and new per-deck counts into combined rows
+        Set<Long> deckIds = new HashSet<>(selectedByDeckId.keySet());
+        deckIds.addAll(newSelectedByDeckId.keySet());
+        for (Long deckId : deckIds) {
+            DeckDueCount deckDueCount = new DeckDueCount();
+            deckDueCount.deckId = deckId;
+            Integer dueCount = selectedByDeckId.get(deckId);
+            Integer newCount = newSelectedByDeckId.get(deckId);
+            deckDueCount.count = (dueCount == null ? 0 : dueCount)
+                    + (newCount == null ? 0 : newCount);
+            deckLimitedCounts.add(deckDueCount);
+        }
+        limitedDueCounts.deckLimitedCounts = deckLimitedCounts;
+        limitedDueCounts.trueNewSelectableCount = selection.getNewCards().size()
+                + selection.getHeldBackNewCount();
+        limitedDueCounts.remainingNewAllowance = DailyLimitCalculator
+                .totalRemainingNewAllowance(computation.decks,
+                        computation.introducedToday);
+        return limitedDueCounts;
     }
 
     /**
-     * @return all due or new cards across all decks, ordered by ordinal then id
+     * All due/new cards across all decks within the per-deck daily study
+     * limits. Cards held back by the limits are reported in the selection
+     * (with their exact ids) so the caller can distinguish "nothing due"
+     * from "daily limit reached" and offer the held-back cards again.
+     *
+     * @param now the reference "now" used for the selectable queries and
+     *            the start-of-day boundary of the done-today counts
      */
-    public List<Card> findDueCards(long now) {
-        return mStudyDao.findDueAndNewCards(now);
+    public LimitedStudySelection findDueCardsLimited(long now) {
+        return computeLimitedSelection(null, now).selection;
     }
 
     /**
-     * @return count of due or new cards of the given deck
+     * All due/new cards of the given decks within the per-deck daily study
+     * limits, see {@link #findDueCardsLimited(long)}
      */
-    public int getDueCardCount(long deckId) {
-        return mStudyDao.countDueAndNewCardsBySingleDeckId(deckId, System.currentTimeMillis());
+    public LimitedStudySelection findDueCardsLimitedByDeckIds(List<Long> deckIds, long now) {
+        return computeLimitedSelection(deckIds, now).selection;
     }
 
     /**
-     * @return all due or new cards of the given decks
+     * The ONE shared implementation behind the limited counts and the
+     * limited session assembly: fetches the selectable due/new cards, the
+     * never-graded cards, the per-deck done-today counts and the decks,
+     * then runs a single {@link DailyLimitCalculator#trim} over them.
+     * Returns the trimmed selection together with the fetched decks and
+     * introduced-today counts so the count path can reuse them instead of
+     * re-querying.
+     *
+     * @param deckIds null = all decks, otherwise restricted to these decks
      */
-    public List<Card> findDueCardsByDeckIds(List<Long> deckIds) {
-        return mStudyDao.findDueAndNewCardsByDeckIds(deckIds, System.currentTimeMillis());
+    private LimitedComputation computeLimitedSelection(@Nullable List<Long> deckIds,
+                                                       long now) {
+        List<Card> selectableCards;
+        List<Card> neverGradedCards;
+        if (deckIds == null) {
+            selectableCards = mStudyDao.findDueAndNewCards(now);
+            neverGradedCards = mStudyDao.findNewCards();
+        } else {
+            selectableCards = mStudyDao.findDueAndNewCardsByDeckIds(deckIds, now);
+            neverGradedCards = mStudyDao.findNewCardsByDeckIds(deckIds);
+        }
+        // the list-new queries classify suspended never-studied cards as
+        // new too; the selectable list already excludes suspended cards, so
+        // intersecting by card id yields exactly the selectable new cards
+        Set<Long> selectableIds = new HashSet<>();
+        for (Card card : selectableCards) {
+            selectableIds.add(card.id);
+        }
+        List<Card> selectableNewCards = new ArrayList<>();
+        for (Card card : neverGradedCards) {
+            if (selectableIds.contains(card.id)) {
+                selectableNewCards.add(card);
+            }
+        }
+        Set<Long> newCardIds = new HashSet<>();
+        for (Card card : selectableNewCards) {
+            newCardIds.add(card.id);
+        }
+        List<Card> selectableDueCards = new ArrayList<>();
+        for (Card card : selectableCards) {
+            if (!newCardIds.contains(card.id)) {
+                selectableDueCards.add(card);
+            }
+        }
+        long dayStart = ReviewStatsCalculator.startOfDayMs(new Date(now));
+        List<DeckDueCount> reviewsDoneToday = mStudyDao
+                .countReviewsDoneTodayByDeckId(dayStart, ReviewScheduler.GRADE_AGAIN);
+        List<DeckDueCount> introducedToday = mStudyDao
+                .countIntroducedTodayByDeckId(dayStart);
+        List<Deck> decks = getAllDecks();
+        LimitedStudySelection selection = DailyLimitCalculator.trim(
+                selectableDueCards, selectableNewCards,
+                decks, reviewsDoneToday, introducedToday);
+        return new LimitedComputation(selection, decks, introducedToday);
+    }
+
+    /**
+     * Result of the shared limited-selection computation: the trimmed
+     * selection plus the already-fetched decks and per-deck
+     * introduced-today counts, so {@link #getLimitedDueCounts(long)} can
+     * compute the remaining new allowance without duplicate queries
+     */
+    private static class LimitedComputation {
+        final LimitedStudySelection selection;
+        final List<Deck> decks;
+        final List<DeckDueCount> introducedToday;
+
+        LimitedComputation(LimitedStudySelection selection,
+                           List<Deck> decks,
+                           List<DeckDueCount> introducedToday) {
+            this.selection = selection;
+            this.decks = decks;
+            this.introducedToday = introducedToday;
+        }
+    }
+
+    @NonNull
+    private List<Deck> getAllDecks() {
+        return mAppDatabase.deckDao().getAllDecks();
     }
 
     /**

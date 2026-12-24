@@ -57,6 +57,8 @@ A JSON **array of deck objects**, written as UTF-8.
 | `name`            | string | Yes      | Deck display name. |
 | `createdDateTime` | string | Yes      | A **string** containing epoch **milliseconds**, e.g. `"1789240551008"` (the key must exist; an empty string is tolerated). |
 | `updatedDateTime` | string | Yes      | Same format as `createdDateTime`. |
+| `newCardsPerDay`  | number | No       | Daily cap of new (never studied) cards introduced per day for this deck. Defaults to `0` = **unlimited** when the key is missing, so old export files import as unlimited. |
+| `maxReviewsPerDay`| number | No       | Daily cap of review (not new) cards answered per day for this deck. Defaults to `0` = **unlimited** when the key is missing, so old export files import as unlimited. |
 
 ### Card object (`cardList` items)
 

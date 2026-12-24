@@ -227,4 +227,14 @@
     <string name="widget_new_label">Neu</string>
     <string name="widget_no_due_cards">Aktuell nichts zu lernen</string>
     <string name="widget_updated_at">Aktualisiert %1$s</string>
+
+    <!-- Daily study limits -->
+    <string name="deck_options">Tageslimits</string>
+    <string name="new_cards_per_day">Neue Karten pro Tag ( 0 = unbegrenzt )</string>
+    <string name="max_reviews_per_day">Maximale Wiederholungen pro Tag ( 0 = unbegrenzt )</string>
+    <string name="study_defaults">Lern-Standards</string>
+    <string name="study_defaults_summary">Standard-Tageslimits, die beim Erstellen eines neuen Kartensatzes eingetragen werden. Jeder Kartensatz kann seine eigenen Limits anpassen.</string>
+    <string name="study_more_with_count">Mehr lernen ( %1$d zurückgehalten )</string>
+    <string name="error_daily_limit_reached">Tageslimit erreicht. Die Limits lassen sich beim Bearbeiten des Kartensatzes anpassen.</string>
+    <string name="error_invalid_card_limit">Tageslimits dürfen nicht negativ sein</string>
 </resources>

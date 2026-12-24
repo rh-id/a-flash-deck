@@ -32,6 +32,51 @@
     </com.google.android.material.textfield.TextInputLayout>
 
     <LinearLayout
+        android:id="@+id/container_daily_limits"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="@dimen/text_margin"
+        android:orientation="vertical">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/text_deck_options"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/deck_options" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/container_edit_text_new_cards_per_day"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/new_cards_per_day">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/edit_text_new_cards_per_day"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/container_edit_text_max_reviews_per_day"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/max_reviews_per_day">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/edit_text_max_reviews_per_day"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/container_tts_language"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

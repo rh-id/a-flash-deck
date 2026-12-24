@@ -17,6 +17,7 @@
 
 package m.co.rh.id.a_flash_deck.base.model;
 
+import java.io.Serializable;
 import java.util.Collections;
 import java.util.List;
 
@@ -28,7 +29,7 @@ import m.co.rh.id.a_flash_deck.base.entity.Card;
  * {@link DeckModel#getCardList()}; entries may be null or empty when a card
  * has no source note guid (e.g. native app format imports).
  */
-public class DeckImportPayload {
+public class DeckImportPayload implements Serializable {
     private final DeckModel mDeckModel;
     private final List<String> mCardGuids;
 

@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tool="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:minWidth="300dp">
 
     <com.google.android.material.textview.MaterialTextView
@@ -13,7 +13,6 @@
         android:layout_margin="@dimen/text_margin"
         android:textSize="@dimen/text_nav_menu"
         android:textStyle="bold"
-        app:layout_constraintBottom_toTopOf="@id/container_grade_counts"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -24,7 +23,6 @@
         android:layout_marginStart="@dimen/text_margin"
         android:layout_marginEnd="@dimen/text_margin"
         android:orientation="vertical"
-        app:layout_constraintBottom_toTopOf="@id/text_summary_total"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/text_title">
@@ -149,7 +147,6 @@
         android:layout_marginStart="@dimen/text_margin"
         android:layout_marginEnd="@dimen/text_margin"
         android:textSize="@dimen/text_nav_menu"
-        app:layout_constraintBottom_toTopOf="@id/text_summary_time"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/container_grade_counts"
@@ -161,21 +158,39 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/text_margin"
         android:layout_marginEnd="@dimen/text_margin"
-        android:layout_marginBottom="@dimen/text_margin"
         android:textSize="@dimen/text_nav_menu"
-        app:layout_constraintBottom_toTopOf="@id/button_ok"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/text_summary_total"
         tool:text="Time: 5:32" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/button_ok"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:id="@+id/container_buttons"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_margin="@dimen/text_margin"
-        android:text="@string/ok"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/text_summary_time" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/text_summary_time">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/button_study_more"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/study_more_with_count"
+            android:visibility="gone"
+            tool:text="Study more ( 5 held back )"
+            tool:visibility="visible" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/button_ok"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/ok" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

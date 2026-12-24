@@ -17,6 +17,7 @@
 
 package m.co.rh.id.a_flash_deck.app.provider.command;
 
+import java.util.Collections;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 
@@ -49,11 +50,14 @@ public class DeckQueryCmd {
     }
 
     /**
-     * @return count of due or new cards of the deck
+     * @return count of due or new cards of the deck within the deck's
+     * daily study limits (per-deck limited count)
      */
     public Single<Integer> countDueCards(Deck deck) {
         return Single.fromCallable(() ->
-                mStudyRepository.getDueCardCount(deck.id))
+                mStudyRepository.findDueCardsLimitedByDeckIds(
+                        Collections.singletonList(deck.id), System.currentTimeMillis())
+                        .totalSelected())
                 .subscribeOn(Schedulers.from(mExecutorService));
     }
 

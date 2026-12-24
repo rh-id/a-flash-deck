@@ -34,7 +34,7 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.subjects.PublishSubject;
 import m.co.rh.id.a_flash_deck.base.R;
 import m.co.rh.id.a_flash_deck.base.component.AudioRecorder;
-import m.co.rh.id.a_flash_deck.util.UiUtils;
+import m.co.rh.id.a_flash_deck.base.util.UiUtils;
 import m.co.rh.id.anavigator.StatefulViewDialog;
 import m.co.rh.id.anavigator.annotation.NavInject;
 import m.co.rh.id.anavigator.component.INavigator;

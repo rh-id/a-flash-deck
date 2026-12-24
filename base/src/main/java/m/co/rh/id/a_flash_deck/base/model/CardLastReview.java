@@ -19,13 +19,15 @@ package m.co.rh.id.a_flash_deck.base.model;
 
 import androidx.room.ColumnInfo;
 
+import java.io.Serializable;
+
 /**
  * Room query projection: the latest review timestamp of a single card.
  * Used as boundary data for the true-retention computation, which needs
  * the previous review time of a card even when that review lies before
  * the statistics window.
  */
-public class CardLastReview {
+public class CardLastReview implements Serializable {
 
     /**
      * Card ID that refers to Card.id; boxed because the review_log card_id

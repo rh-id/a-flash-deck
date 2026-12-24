@@ -14,6 +14,16 @@
 - GPL-3 header on source files; match surrounding style. No .editorconfig, no lint config; minify disabled; proguard-rules.pro is the untouched template.
 - Conventional commits (`feat:`, `fix:`, `chore:`, `docs:`); single long-lived `master` branch; releases via `v*` tags only.
 
+## Dependency-injection pattern in StatefulViews (a-navigator)
+- Route-pushed `StatefulView`s / `StatefulViewDialog`s implement `RequireComponent<Provider>`; a-navigator calls `provideComponent(Provider)` BEFORE `initState`/`createView` (initial push AND process-death restore, `Navigator.injectStatefulView`), so all provider deps resolve into `transient` fields there; `createView` stays pure view-wiring. Per-view scoped provider via `provider.get(IStatefulViewProvider.class)`; dispose-then-reget when provideComponent re-runs.
+- Child `StatefulView`s inside a page (e.g. settings menu items) get injected via the parent's `@NavInject ArrayList<StatefulView>` field — a-navigator iterates it and runs the same injection per element (incl. `provideComponent`).
+- Keep fields that must survive process death NON-transient only if serializable (pure-state holders, e.g. `SerialBehaviorSubject` from rx-utils); UI objects (Adapter etc.) must stay `transient`.
+
+## base/model vs base/util (settlement as of the daily-limits work)
+- `base/util` = pure static, stateless calculators/helpers, tests moved beside them: `UiUtils`, `DailyLimitCalculator`, `ReviewStatsCalculator`, `NotificationTimeWindow`, `FsrsParams`, `FsrsScheduler`, `ReviewScheduler`, `SchedulerMode`, `TestMode`.
+- `base/model` = state/POJOs/events/wrappers only: `TestState`, `TestEvent`, `GradeUndo`, `ReviewStateSnapshot`, projections/aggregates (`DeckDueCount`, `CardLastReview`, `ReviewStats`, `TrueRetention`, `LimitedStudySelection`, `LimitedDueCounts`, `McqOptions`), import/export (`DeckModel`, `DeckImportPayload`), events.
+- Rule of thumb for new classes: pure input→output math/predicates on primitives → `util`; state holders or classes that mutate domain entities/encode scheduling policy → `model`. Data POJOs in model should `implements Serializable` (simple POJOs without pinned serialVersionUID; pin only if embedded in long-lived serialized state like TestState).
+
 ## Data
 - Room entities/DAOs per module (`base/entity` + `bot/entity`); DB version bumps need a migration (auto-annotation or manual in `base/.../room/DbMigration.java`) + updated exported schema in module `schemas/` dir (migration tests load from there).
 - Test sessions are Java-serialized to files (not Room) — keep serialization compatibility in mind for `TestState`.

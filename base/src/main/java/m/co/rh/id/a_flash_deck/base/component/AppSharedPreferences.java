@@ -28,9 +28,9 @@ import java.util.Date;
 import java.util.concurrent.ExecutorService;
 
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
-import m.co.rh.id.a_flash_deck.base.model.FsrsParams;
-import m.co.rh.id.a_flash_deck.base.model.SchedulerMode;
-import m.co.rh.id.a_flash_deck.base.model.TestMode;
+import m.co.rh.id.a_flash_deck.base.util.FsrsParams;
+import m.co.rh.id.a_flash_deck.base.util.SchedulerMode;
+import m.co.rh.id.a_flash_deck.base.util.TestMode;
 import m.co.rh.id.aprovider.Provider;
 import m.co.rh.id.aprovider.ProviderValue;
 
@@ -88,6 +88,24 @@ public class AppSharedPreferences {
 
     private int mLastTestMode;
     private String mLastTestModeKey;
+
+    /**
+     * Default daily new-card limit pre-filled for newly created decks,
+     * 0 = unlimited.
+     */
+    public static final int DEFAULT_NEW_CARDS_PER_DAY = 20;
+
+    /**
+     * Default daily review limit pre-filled for newly created decks,
+     * 0 = unlimited.
+     */
+    public static final int DEFAULT_MAX_REVIEWS_PER_DAY = 200;
+
+    private int mNewCardsPerDay;
+    private String mNewCardsPerDayKey;
+
+    private int mMaxReviewsPerDay;
+    private String mMaxReviewsPerDayKey;
 
     public AppSharedPreferences(Provider provider) {
         mExecutorService = provider.lazyGet(ExecutorService.class);
@@ -175,6 +193,20 @@ public class AppSharedPreferences {
                 mLastTestModeKey,
                 DEFAULT_LAST_TEST_MODE);
         lastTestMode(lastTestMode);
+
+        mNewCardsPerDayKey = SHARED_PREFERENCES_NAME
+                + ".newCardsPerDay";
+        int newCardsPerDay = mSharedPreferences.getInt(
+                mNewCardsPerDayKey,
+                DEFAULT_NEW_CARDS_PER_DAY);
+        newCardsPerDay(newCardsPerDay);
+
+        mMaxReviewsPerDayKey = SHARED_PREFERENCES_NAME
+                + ".maxReviewsPerDay";
+        int maxReviewsPerDay = mSharedPreferences.getInt(
+                mMaxReviewsPerDayKey,
+                DEFAULT_MAX_REVIEWS_PER_DAY);
+        maxReviewsPerDay(maxReviewsPerDay);
     }
 
     private void selectedTheme(int setting) {
@@ -401,5 +433,49 @@ public class AppSharedPreferences {
      */
     public int getLastTestMode() {
         return TestMode.normalize(mLastTestMode);
+    }
+
+    private void newCardsPerDay(int limit) {
+        // normalize any negative value (e.g. a corrupt stored value) to
+        // unlimited
+        int normalizedLimit = Math.max(0, limit);
+        mNewCardsPerDay = normalizedLimit;
+        mExecutorService.get().execute(() ->
+                mSharedPreferences.edit().putInt(mNewCardsPerDayKey, normalizedLimit)
+                        .commit());
+    }
+
+    public void setNewCardsPerDay(int limit) {
+        newCardsPerDay(limit);
+    }
+
+    /**
+     * @return the global default daily new-card limit pre-filled for newly
+     * created decks, always >= 0 (0 = unlimited)
+     */
+    public int getNewCardsPerDay() {
+        return mNewCardsPerDay;
+    }
+
+    private void maxReviewsPerDay(int limit) {
+        // normalize any negative value (e.g. a corrupt stored value) to
+        // unlimited
+        int normalizedLimit = Math.max(0, limit);
+        mMaxReviewsPerDay = normalizedLimit;
+        mExecutorService.get().execute(() ->
+                mSharedPreferences.edit().putInt(mMaxReviewsPerDayKey, normalizedLimit)
+                        .commit());
+    }
+
+    public void setMaxReviewsPerDay(int limit) {
+        maxReviewsPerDay(limit);
+    }
+
+    /**
+     * @return the global default daily review limit pre-filled for newly
+     * created decks, always >= 0 (0 = unlimited)
+     */
+    public int getMaxReviewsPerDay() {
+        return mMaxReviewsPerDay;
     }
 }

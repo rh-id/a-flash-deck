@@ -227,4 +227,14 @@
     <string name="widget_new_label">Nye</string>
     <string name="widget_no_due_cards">Ingenting å øve på no</string>
     <string name="widget_updated_at">Oppdatert %1$s</string>
+
+    <!-- Daily study limits -->
+    <string name="deck_options">Daglege grenser</string>
+    <string name="new_cards_per_day">Nye kort per dag ( 0 = uavgrensa )</string>
+    <string name="max_reviews_per_day">Maksimalt antal repetisjonar per dag ( 0 = uavgrensa )</string>
+    <string name="study_defaults">Standardverdiar for læring</string>
+    <string name="study_defaults_summary">Standard daglege grenser som blir fylt inn når du oppretter ein ny kortstokk. Kvar kortstokk kan justere sine eigne grenser.</string>
+    <string name="study_more_with_count">Lær meir ( %1$d haldne tilbake )</string>
+    <string name="error_daily_limit_reached">Dagleg læringsgrense nådd. Du kan justere grensene når du redigerer kortstokken.</string>
+    <string name="error_invalid_card_limit">Daglege grenser kan ikkje vere negative</string>
 </resources>

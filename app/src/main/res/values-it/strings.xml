@@ -227,4 +227,14 @@
     <string name="widget_new_label">Nuove</string>
     <string name="widget_no_due_cards">Niente da studiare per ora</string>
     <string name="widget_updated_at">Aggiornato %1$s</string>
+
+    <!-- Daily study limits -->
+    <string name="deck_options">Limiti giornalieri</string>
+    <string name="new_cards_per_day">Nuove schede al giorno ( 0 = illimitate )</string>
+    <string name="max_reviews_per_day">Massimo ripetizioni al giorno ( 0 = illimitate )</string>
+    <string name="study_defaults">Impostazioni predefinite di studio</string>
+    <string name="study_defaults_summary">Limiti giornalieri predefiniti proposti quando crei un nuovo mazzo. Ogni mazzo può regolare i propri limiti.</string>
+    <string name="study_more_with_count">Studia di più ( %1$d in attesa )</string>
+    <string name="error_daily_limit_reached">Limite giornaliero di studio raggiunto. Puoi regolarlo quando modifichi il mazzo.</string>
+    <string name="error_invalid_card_limit">I limiti giornalieri non possono essere negativi</string>
 </resources>

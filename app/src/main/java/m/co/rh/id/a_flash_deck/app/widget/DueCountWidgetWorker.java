@@ -47,9 +47,10 @@ import m.co.rh.id.a_flash_deck.base.BaseApplication;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.constants.IntentKeys;
 import m.co.rh.id.a_flash_deck.base.dao.DeckDao;
-import m.co.rh.id.a_flash_deck.base.dao.StudyDao;
 import m.co.rh.id.a_flash_deck.base.entity.Deck;
 import m.co.rh.id.a_flash_deck.base.model.DeckDueCount;
+import m.co.rh.id.a_flash_deck.base.model.LimitedDueCounts;
+import m.co.rh.id.a_flash_deck.base.repository.StudyRepository;
 import m.co.rh.id.alogger.ILogger;
 import m.co.rh.id.aprovider.Provider;
 
@@ -114,9 +115,12 @@ public class DueCountWidgetWorker extends Worker {
             ComponentName componentName = new ComponentName(appContext, DueCountWidgetProvider.class);
             int[] widgetIds = appWidgetManager.getAppWidgetIds(componentName);
 
-            StudyDao studyDao = provider.get(StudyDao.class);
+            StudyRepository studyRepository = provider.get(StudyRepository.class);
             long now = System.currentTimeMillis();
-            int totalDueOrNew = studyDao.countDueAndNewCards(now);
+            // limited counts: the widget shows the same numbers a study
+            // session started right now would actually contain
+            LimitedDueCounts limitedDueCounts = studyRepository.getLimitedDueCounts(now);
+            int totalDueOrNew = limitedDueCounts.totalLimitedCount;
 
             // refresh the dynamic "Study due" launcher shortcut even when no
             // widget is placed; wrapped in its own try/catch so a shortcut
@@ -137,10 +141,13 @@ public class DueCountWidgetWorker extends Worker {
             AppSharedPreferences appSharedPreferences = provider.get(AppSharedPreferences.class);
             DeckDao deckDao = provider.get(DeckDao.class);
 
-            int totalNew = studyDao.countNewCards();
+            // separate "new" figure: true selectable new count capped by the
+            // remaining total new allowance
+            int totalNew = Math.min(limitedDueCounts.trueNewSelectableCount,
+                    limitedDueCounts.remainingNewAllowance);
             int totalDue = Math.max(0, totalDueOrNew - totalNew);
 
-            List<DeckDueCount> deckCounts = studyDao.countDueAndNewCardsByDeckId(now);
+            List<DeckDueCount> deckCounts = limitedDueCounts.deckLimitedCounts;
             Map<Long, String> deckNames = new LinkedHashMap<>();
             for (Deck deck : deckDao.getAllDecks()) {
                 deckNames.put(deck.id, deck.name);

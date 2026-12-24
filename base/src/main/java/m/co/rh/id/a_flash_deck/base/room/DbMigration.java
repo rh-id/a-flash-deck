@@ -29,7 +29,7 @@ public class DbMigration {
                 MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
                 MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_13_14,
                 MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
-                MIGRATION_18_19, MIGRATION_19_20};
+                MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21};
     }
 
     public static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -242,6 +242,35 @@ public class DbMigration {
             // add the per-deck text-to-speech language (BCP-47 tag,
             // null = system default)
             database.execSQL("ALTER TABLE deck ADD COLUMN `ttsLanguage` TEXT");
+        }
+    };
+
+    public static final Migration MIGRATION_20_21 = new Migration(20, 21) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            // add the per-deck daily study limits (0 = unlimited, so every
+            // pre-existing deck keeps its unlimited behavior) and rename the
+            // mixed camelCase deck columns to snake_case, in one table
+            // recreate. The v20 deck table has no limit columns yet, so the
+            // INSERT seeds 0 literals for the new NOT NULL columns.
+            // RENAME COLUMN needs SQLite 3.25 (API 30+), minSdk is 23, so
+            // rebuilding the table covers both changes at once
+            database.execSQL("CREATE TABLE IF NOT EXISTS `deck_new` " +
+                    "(`id` INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "`name` TEXT, " +
+                    "`created_date_time` INTEGER, " +
+                    "`updated_date_time` INTEGER, " +
+                    "`tts_language` TEXT, " +
+                    "`new_cards_per_day` INTEGER NOT NULL, " +
+                    "`max_reviews_per_day` INTEGER NOT NULL)");
+            database.execSQL("INSERT INTO `deck_new` " +
+                    "(`id`, `name`, `created_date_time`, `updated_date_time`, " +
+                    "`tts_language`, `new_cards_per_day`, `max_reviews_per_day`) " +
+                    "SELECT `id`, `name`, `created_date_time`, `updated_date_time`, " +
+                    "`ttsLanguage`, 0, 0 " +
+                    "FROM `deck`");
+            database.execSQL("DROP TABLE `deck`");
+            database.execSQL("ALTER TABLE `deck_new` RENAME TO `deck`");
         }
     };
 }

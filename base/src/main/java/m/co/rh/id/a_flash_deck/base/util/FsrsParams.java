@@ -15,7 +15,7 @@
  *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package m.co.rh.id.a_flash_deck.base.model;
+package m.co.rh.id.a_flash_deck.base.util;
 
 /**
  * FSRS-6 (Free Spaced Repetition Scheduler) default parameters and bounds,
