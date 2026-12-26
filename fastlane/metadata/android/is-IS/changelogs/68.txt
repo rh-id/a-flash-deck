@@ -1,0 +1,6 @@
+Release 2.8.0+68
+
+Nýtt:
+* Flytja inn spjöld úr límdum texta eða CSV/TSV/TXT-skrám
+* Dagleg takmörk er nú hægt að stilla fyrir hvern pakka
+* Nýr valkostur með „OpenCode Go“ gjöf; tenglar opnast í Custom Tabs, stillanlegt í nýrri „Opna tengla með“ stillingu

@@ -1,0 +1,6 @@
+Release 2.8.0+68
+
+Uuendus:
+* Kaartide importimine kleebitud tekstist või CSV/TSV/TXT-failidest
+* Päevapiiranguid saab nüüd määrata iga kaardipaki jaoks
+* Uus „OpenCode Go“ kingitusvalik; lingid avanevad Custom Tabsis, seadistatav uue „Linkide avamine“ sätte kaudu

@@ -1,0 +1,6 @@
+Release 2.8.0+68
+
+Novità:
+* Importazione di schede da testo incollato o da file CSV/TSV/TXT
+* I limiti giornalieri ora possono essere impostati per ogni mazzo
+* Nuova opzione di dono «OpenCode Go»; i link si aprono con Custom Tabs, configurabile nella nuova impostazione «Apri i link con»

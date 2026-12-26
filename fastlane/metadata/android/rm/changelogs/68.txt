@@ -1,0 +1,6 @@
+Release 2.8.0+68
+
+Nova funcziun:
+* Importar chartas or d'in text encolà u da datotecas CSV/TSV/TXT
+* Limits daily pon uss vegnir fixads per mintga pachet
+* Nova opziun da don «OpenCode Go»; las colliaziuns s'avran cun Custom Tabs, adattabel via la nova opziun «Avrir las colliaziuns cun»

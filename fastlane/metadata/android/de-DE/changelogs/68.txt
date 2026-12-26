@@ -1,0 +1,6 @@
+Release 2.8.0+68
+
+Neu:
+* Karten aus eingefügtem Text oder CSV/TSV/TXT-Dateien importieren
+* Tageslimits lassen sich nun pro Kartensatz festlegen
+* Neue „OpenCode Go“-Geschenkspende; Links öffnen in Custom Tabs, einstellbar über die neue Einstellung „Links öffnen mit“

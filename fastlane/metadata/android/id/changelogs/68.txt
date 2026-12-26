@@ -1,0 +1,6 @@
+Release 2.8.0+68
+
+Fitur:
+* Impor kartu dari teks yang ditempel atau file CSV/TSV/TXT
+* Batas belajar harian kini bisa diatur per dek
+* Opsi donasi hadiah baru "OpenCode Go"; link dibuka lewat Custom Tabs, dapat diatur lewat setelan baru "Buka link dengan"

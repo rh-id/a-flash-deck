@@ -1,0 +1,6 @@
+Release 2.8.0+68
+
+Features:
+* Import cards from pasted text or CSV/TSV/TXT files
+* Daily study limits can now be set per deck
+* New "OpenCode Go" gift donation option; links open in Custom Tabs, configurable via new "Open links in" setting

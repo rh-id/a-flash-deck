@@ -1,0 +1,6 @@
+Release 2.8.0+68
+
+Nouveautés :
+* Import de cartes depuis du texte collé ou des fichiers CSV/TSV/TXT
+* Les limites quotidiennes peuvent désormais être définies pour chaque paquet
+* Nouvelle option de don « OpenCode Go » ; les liens s'ouvrent via Custom Tabs, à régler dans le nouveau paramètre « Ouvrir les liens avec »

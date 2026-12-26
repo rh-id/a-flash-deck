@@ -1,0 +1,6 @@
+Release 2.8.0+68
+
+Ny funksjon:
+* Importer kort frå limt inn tekst eller CSV/TSV/TXT-filer
+* Daglege grenser kan no setjast per kortstokk
+* Nytt «OpenCode Go» gåvealternativ; lenkjer opnast med Custom Tabs, kan veljast i den nye innstillinga «Opna lenkjer med»
