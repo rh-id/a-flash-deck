@@ -9,8 +9,18 @@ required for app releases up to and including 2.0.0, which parse only the
 first line; the script keeps producing single-line output for maximum
 compatibility with all versions).
 
+Since issue #45 the app itself can import plain delimited text (pasted into
+the Paste-cards page or via a .csv/.tsv/.txt file) and export Anki-style CSV
+directly, so for plain card content this script is optional; it remains the
+tool for bundling media files (images/voice) into an importable ZIP, for
+authoring JSON, and for importing into old app versions that only accept the
+native single-line JSON format.
+
 Subcommands:
   build  Create an importable deck file from a CSV/TSV file or a JSON file.
+         CSV input: leading Anki ``#`` header lines (e.g. ``#separator:Comma``)
+         are consumed like the app's paste-cards import; ``--no-header`` maps
+         columns positionally and ``--delimiter`` overrides auto-detection.
   fix    Rewrite a pretty-printed / multi-line deck JSON as a single line
          (or package it into a ZIP).
 
@@ -49,6 +59,25 @@ MEDIA_PREFIXES = tuple(MEDIA_DIRS.values())
 CSV_REQUIRED_COLUMNS = ("question", "answer")
 CSV_OPTIONAL_COLUMNS = ("reversible",) + MEDIA_FIELDS
 AUTHORING_CARD_KEYS = ("question", "answer", "isReversibleQA") + MEDIA_FIELDS
+
+# Anki '#separator:<value>' directive names -> delimiter character
+# (must match DelimitedTextParser.parseSeparatorDirective, base module).
+SEPARATOR_NAMES = {
+    "comma": ",",
+    "semicolon": ";",
+    "tab": "\t",
+    "space": " ",
+    "pipe": "|",
+    "colon": ":",
+}
+
+# --delimiter choices -> delimiter character (bypasses sniffing).
+DELIMITER_CHOICES = {
+    "comma": ",",
+    "tab": "\t",
+    "semicolon": ";",
+    "pipe": "|",
+}
 
 # Fixed ZIP entry timestamps so the container metadata is deterministic
 # (the JSON payload still embeds the build time in createdDateTime/updatedDateTime).
@@ -123,32 +152,124 @@ def sniff_delimiter(path: Path, text: str) -> str:
         return "\t" if path.suffix.lower() == ".tsv" else ","
 
 
-def csv_to_authoring(text: str, path: Path, deck_name: str) -> List[dict]:
-    """Convert CSV/TSV text to authoring-format decks (one deck)."""
+def parse_separator_directive(trimmed_line: str) -> Optional[str]:
+    """Return the delimiter named by an Anki ``#separator:<value>`` line.
+
+    Matches the Anki names (comma/semicolon/tab/space/pipe/colon)
+    case-insensitively and accepts any other literal single character.
+    Returns None when the line is not a separator directive or the value is
+    invalid.
+    """
+    lowered = trimmed_line.lower()
+    if not lowered.startswith("#separator:"):
+        return None
+    value = lowered[len("#separator:"):].strip()
+    if not value:
+        return None
+    if value in SEPARATOR_NAMES:
+        return SEPARATOR_NAMES[value]
+    if len(value) == 1:
+        return value
+    return None
+
+
+def consume_anki_header(text: str) -> Tuple[str, Optional[str], int]:
+    """Strip leading Anki ``#`` header lines from delimited text.
+
+    Mirrors DelimitedTextParser semantics: consecutive ``#`` lines at the top
+    are comments, blank lines between them are allowed, a
+    ``#separator:<value>`` line names the delimiter, and everything from the
+    first non-``#``, non-blank line on is data (``#`` lines after it are kept
+    as data, never honored).
+
+    Returns ``(remaining text, delimiter override or None, consumed line
+    count)``. The consumed line count keeps ``reader.line_num``-based error
+    messages pointing at the original file lines.
+    """
+    override: Optional[str] = None
+    index = 0
+    length = len(text)
+    consumed_lines = 0
+    while index < length:
+        eol = index
+        while eol < length and text[eol] != "\n" and text[eol] != "\r":
+            eol += 1
+        trimmed = text[index:eol].strip()
+        next_index = eol
+        if next_index < length:
+            if text[next_index] == "\r":
+                next_index += 1
+            if next_index < length and text[next_index] == "\n":
+                next_index += 1
+        if trimmed.startswith("#"):
+            directive = parse_separator_directive(trimmed)
+            if directive is not None:
+                override = directive
+            consumed_lines += 1
+            index = next_index
+            continue
+        if not trimmed:
+            # blank line inside the Anki header region, keep consuming
+            consumed_lines += 1
+            index = next_index
+            continue
+        break
+    return text[index:], override, consumed_lines
+
+
+def csv_to_authoring(text: str, path: Path, deck_name: str,
+                     no_header: bool = False,
+                     delimiter_override: Optional[str] = None) -> Tuple[List[dict], int]:
+    """Convert CSV/TSV text to authoring-format decks (one deck).
+
+    Leading Anki ``#`` header lines are consumed first and a
+    ``#separator:<value>`` line overrides the sniffed delimiter
+    (``delimiter_override`` from --delimiter wins over both). Unless
+    ``no_header`` is set, the first data row must name the columns; with
+    ``no_header``, columns are mapped positionally (column 0 = question,
+    column 1 = answer, optional column 2 = reversible). Returns the decks
+    and the number of duplicate rows skipped.
+    """
     if not text.strip():
         fail(f"{path}: input file is empty")
-    delimiter = sniff_delimiter(path, text)
+    text, separator_override, header_line_offset = consume_anki_header(text)
+    if delimiter_override is not None:
+        delimiter = delimiter_override
+    elif separator_override is not None:
+        delimiter = separator_override
+    else:
+        delimiter = sniff_delimiter(path, text)
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
-    try:
-        header = next(reader)
-    except StopIteration:
-        fail(f"{path}: input file is empty (a header row is required)")
+
+    def source_line(row_line: int) -> int:
+        # the consumed Anki header lines shift reader.line_num
+        return row_line + header_line_offset
 
     column_index: Dict[str, int] = {}
-    unknown_columns: List[str] = []
-    for index, column in enumerate(header):
-        normalized = column.strip().lower()
-        if normalized in CSV_REQUIRED_COLUMNS or normalized in CSV_OPTIONAL_COLUMNS:
-            column_index[normalized] = index
-        elif column.strip():
-            unknown_columns.append(column.strip())
-    if unknown_columns:
-        warn(f"{path}: ignoring unknown column(s): {', '.join(unknown_columns)}")
-    missing = [c for c in CSV_REQUIRED_COLUMNS if c not in column_index]
-    if missing:
-        fail(f"{path}: missing required column(s): {', '.join(missing)}. "
-             f"The header row must contain 'question' and 'answer' "
-             f"(optional: {', '.join(CSV_OPTIONAL_COLUMNS)}).")
+    if no_header:
+        # positional mapping: column 0 = question, column 1 = answer,
+        # optional column 2 = reversible; media columns need a header
+        column_index = {"question": 0, "answer": 1, "reversible": 2}
+    else:
+        try:
+            header = next(reader)
+        except StopIteration:
+            fail(f"{path}: input file is empty (a header row is required)")
+
+        unknown_columns: List[str] = []
+        for index, column in enumerate(header):
+            normalized = column.strip().lower()
+            if normalized in CSV_REQUIRED_COLUMNS or normalized in CSV_OPTIONAL_COLUMNS:
+                column_index[normalized] = index
+            elif column.strip():
+                unknown_columns.append(column.strip())
+        if unknown_columns:
+            warn(f"{path}: ignoring unknown column(s): {', '.join(unknown_columns)}")
+        missing = [c for c in CSV_REQUIRED_COLUMNS if c not in column_index]
+        if missing:
+            fail(f"{path}: missing required column(s): {', '.join(missing)}. "
+                 f"The header row must contain 'question' and 'answer' "
+                 f"(optional: {', '.join(CSV_OPTIONAL_COLUMNS)}).")
 
     def cell(row: List[str], column: str) -> str:
         index = column_index.get(column)
@@ -157,10 +278,12 @@ def csv_to_authoring(text: str, path: Path, deck_name: str) -> List[dict]:
         return row[index].strip()
 
     cards: List[dict] = []
+    seen_cards: set = set()
+    duplicates_skipped = 0
     for row in reader:
         if not row or all(not c.strip() for c in row):
             continue  # skip blank lines
-        line = reader.line_num
+        line = source_line(reader.line_num)
         question = cell(row, "question")
         answer = cell(row, "answer")
         if not question or not answer:
@@ -178,11 +301,18 @@ def csv_to_authoring(text: str, path: Path, deck_name: str) -> List[dict]:
             else:
                 fail(f"{path}: line {line}: invalid reversible value "
                      f"{reversible_raw!r} (expected true or false)")
+        duplicate_key = (question, answer)
+        if duplicate_key in seen_cards:
+            duplicates_skipped += 1
+            warn(f"{path}: line {line}: skipping duplicate row "
+                 f"(question={question!r}, answer={answer!r})")
+            continue
+        seen_cards.add(duplicate_key)
         card = {"question": question, "answer": answer, "isReversibleQA": reversible}
         for field in MEDIA_FIELDS:
             card[field] = cell(row, field)
         cards.append(card)
-    return [{"name": deck_name, "cards": cards}]
+    return [{"name": deck_name, "cards": cards}], duplicates_skipped
 
 
 # ---------------------------------------------------------------------------
@@ -433,13 +563,15 @@ def write_output(deck_list: List[dict], media_sources: Dict[str, Path],
 
 
 def print_summary(label: str, deck_list: List[dict], media_count: int,
-                  output_path: Path) -> None:
+                  output_path: Path, duplicates_skipped: int = 0) -> None:
     data = output_path.read_bytes()
     card_total = sum(len(d.get("cardList", [])) for d in deck_list)
     print(f"{label} OK")
     print(f"  decks  : {len(deck_list)}")
     print(f"  cards  : {card_total}")
     print(f"  media  : {media_count}")
+    if duplicates_skipped:
+        print(f"  skipped: {duplicates_skipped} duplicate row(s)")
     print(f"  output : {output_path}")
     print(f"  sha256 : {hashlib.sha256(data).hexdigest()}")
 
@@ -457,7 +589,11 @@ def run_build(args: argparse.Namespace) -> None:
     text = read_text(input_path)
     source = str(input_path)
 
+    duplicates_skipped = 0
     if input_is_json(input_path, text):
+        if args.no_header or args.delimiter:
+            warn(f"{source}: --no-header/--delimiter only apply to CSV/TSV input, "
+                 f"they are ignored for JSON input")
         data = parse_json(text, source)
         format_name = classify_deck_json(data, source)
         if format_name == "full":
@@ -472,7 +608,10 @@ def run_build(args: argparse.Namespace) -> None:
             media_count = len(media_sources) if kind == "zip" else count_media_fields(deck_list)
     else:
         deck_name = args.name if args.name else input_path.stem
-        authoring = csv_to_authoring(text, input_path, deck_name)
+        delimiter_override = (DELIMITER_CHOICES[args.delimiter]
+                              if args.delimiter else None)
+        authoring, duplicates_skipped = csv_to_authoring(
+            text, input_path, deck_name, args.no_header, delimiter_override)
         deck_list, media_sources = authoring_to_deck_models(authoring, kind, source)
         media_count = len(media_sources) if kind == "zip" else count_media_fields(deck_list)
 
@@ -481,7 +620,8 @@ def run_build(args: argparse.Namespace) -> None:
 
     write_output(deck_list, media_sources, output_path, kind)
     if args.verbose:
-        print_summary("BUILD", deck_list, media_count, output_path)
+        print_summary("BUILD", deck_list, media_count, output_path,
+                      duplicates_skipped)
 
 
 def run_fix(args: argparse.Namespace) -> None:
@@ -546,9 +686,15 @@ def main(argv: Optional[List[str]] = None) -> None:
         prog="build_deck.py",
         description="Build and fix importable deck files for the Flash Deck "
                     "Android app (a ZIP containing an entry named exactly "
-                    "Decks.json with a minified single-line JSON array of decks).",
+                    "Decks.json with a minified single-line JSON array of decks). "
+                    "The app itself can import pasted or plain delimited text "
+                    "and export Anki-style CSV (issue #45), so this script is "
+                    "mainly needed for bundling media files and for old app "
+                    "versions that only import the native JSON format.",
         epilog="Examples:\n"
                "  python build_deck.py build --input cards.csv --name Spanish --output Decks.zip\n"
+               "  python build_deck.py build --input anki-export.csv --output Decks.zip\n"
+               "  python build_deck.py build --input raw-cards.csv --no-header --delimiter comma --output Decks.zip\n"
                "  python build_deck.py build --input decks.json --output Decks.zip\n"
                "  python build_deck.py fix --input Decks-pretty.json --output Decks.json",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -567,11 +713,22 @@ def main(argv: Optional[List[str]] = None) -> None:
         "--input", required=True,
         help="input file: CSV/TSV with 'question' and 'answer' columns (optional: "
              "'reversible', 'questionImage', 'questionVoice', 'answerImage', "
-             "'answerVoice'); a JSON array of {\"name\", \"cards\"} authoring "
-             "decks; or an existing deck-format JSON array to minify and package")
+             "'answerVoice'); leading Anki '#' lines (e.g. '#separator:Comma', "
+             "'#html:false') are consumed like the app's paste-cards import; "
+             "a JSON array of {\"name\", \"cards\"} authoring decks; or an "
+             "existing deck-format JSON array to minify and package")
     parser_build.add_argument(
         "--name", help="deck name for CSV/TSV input (default: input file name "
                        "without extension)")
+    parser_build.add_argument(
+        "--no-header", action="store_true",
+        help="CSV/TSV input only: skip header parsing and map columns "
+             "positionally (column 0 = question, column 1 = answer, optional "
+             "column 2 = reversible true/false)")
+    parser_build.add_argument(
+        "--delimiter", choices=("comma", "tab", "semicolon", "pipe"), default=None,
+        help="CSV/TSV input only: use this field delimiter instead of "
+             "auto-detection or a '#separator:' line in the input")
     parser_build.add_argument(
         "--output", required=True,
         help="output file: *.zip produces the importable ZIP (bundles referenced "

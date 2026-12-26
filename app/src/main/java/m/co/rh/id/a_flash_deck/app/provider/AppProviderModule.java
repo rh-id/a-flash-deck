@@ -23,7 +23,11 @@ import m.co.rh.id.a_flash_deck.app.provider.component.AnkiExporter;
 import m.co.rh.id.a_flash_deck.app.provider.component.AnkiImporter;
 import m.co.rh.id.a_flash_deck.app.provider.component.AppNotificationHandler;
 import m.co.rh.id.a_flash_deck.app.provider.component.AppShortcutHandler;
-import m.co.rh.id.a_flash_deck.app.provider.modifier.TestStateModifier;
+import m.co.rh.id.a_flash_deck.app.provider.component.ExportImportService;
+import m.co.rh.id.a_flash_deck.app.provider.component.PasteImportQueue;
+import m.co.rh.id.a_flash_deck.app.provider.coordinator.ExportImportCoordinator;
+import m.co.rh.id.a_flash_deck.app.provider.coordinator.TestWorkflowCoordinator;
+import m.co.rh.id.a_flash_deck.app.provider.component.TestService;
 import m.co.rh.id.a_flash_deck.app.widget.WidgetUpdateScheduler;
 import m.co.rh.id.a_flash_deck.ai.provider.AiProviderModule;
 import m.co.rh.id.a_flash_deck.base.provider.BaseProviderModule;
@@ -51,7 +55,7 @@ public class AppProviderModule implements ProviderModule {
         providerRegistry.registerModule(new AiProviderModule());
 
         providerRegistry.registerPool(IStatefulViewProvider.class, () -> new StatefulViewProvider(provider));
-        providerRegistry.registerLazy(TestStateModifier.class, () -> new TestStateModifier(provider));
+        providerRegistry.registerLazy(TestService.class, () -> new TestService(provider));
         // eager (registerAsync), and right after construction the handler
         // kicks off reconcileStaleNotifications(): stale android_notification
         // rows are swept once at app start, before any timer notification can
@@ -66,6 +70,17 @@ public class AppProviderModule implements ProviderModule {
         providerRegistry.registerAsync(AppShortcutHandler.class, () -> new AppShortcutHandler(provider));
         providerRegistry.registerLazy(AnkiImporter.class, () -> new AnkiImporter(provider));
         providerRegistry.registerLazy(AnkiExporter.class, () -> new AnkiExporter(provider));
+        providerRegistry.registerLazy(ExportImportService.class, () -> new ExportImportService(provider));
+        // app-scoped: coordinator flows (including ones that wait for user
+        // interaction mid-flow) must outlive the page or dialog that started
+        // them; dispose only happens at app teardown
+        providerRegistry.registerLazy(ExportImportCoordinator.class,
+                () -> new ExportImportCoordinator(provider));
+        providerRegistry.registerLazy(TestWorkflowCoordinator.class,
+                () -> new TestWorkflowCoordinator(provider));
+        // holds paste-cards ACTION_VIEW requests until HomePage subscribes
+        // (cold-start deferral, see PasteImportQueue)
+        providerRegistry.registerLazy(PasteImportQueue.class, PasteImportQueue::new);
         // eager (registerAsync): the scheduler's notifier subscriptions must be
         // live without anyone calling get() first, so every deck/card/test
         // change refreshes the due-count widget even with no UI open

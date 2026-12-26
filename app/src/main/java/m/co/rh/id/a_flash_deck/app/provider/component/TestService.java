@@ -15,7 +15,7 @@
  *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package m.co.rh.id.a_flash_deck.app.provider.modifier;
+package m.co.rh.id.a_flash_deck.app.provider.component;
 
 import android.content.Context;
 
@@ -37,9 +37,9 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 
-import io.reactivex.rxjava3.core.Single;
-import io.reactivex.rxjava3.schedulers.Schedulers;
 import m.co.rh.id.a_flash_deck.R;
+import m.co.rh.id.a_flash_deck.app.model.GradeResult;
+import m.co.rh.id.a_flash_deck.app.model.StartTestResult;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.component.McqDistractorGenerator;
 import m.co.rh.id.a_flash_deck.base.dao.CardDao;
@@ -62,8 +62,16 @@ import m.co.rh.id.alogger.ILogger;
 import m.co.rh.id.aprovider.Provider;
 import m.co.rh.id.aprovider.ProviderValue;
 
-public class TestStateModifier {
-    private static final String TAG = TestStateModifier.class.getName();
+/**
+ * Synchronous core of the test-state management. Every public method
+ * serializes on an internal lock and is blocking — callers must run these
+ * off the main thread (the reactive
+ * {@link m.co.rh.id.a_flash_deck.app.provider.command.TestStateModifierCmd}
+ * facade subscribes them on the shared executor; the Rx-free coordinators
+ * submit them to the same executor).
+ */
+public class TestService {
+    private static final String TAG = TestService.class.getName();
     private final Object mLock = new Object();
 
     protected Context mAppContext;
@@ -77,7 +85,7 @@ public class TestStateModifier {
     private ProviderValue<AppSharedPreferences> mAppSharedPreferences;
     private ProviderValue<McqDistractorGenerator> mMcqDistractorGenerator;
 
-    public TestStateModifier(Provider provider) {
+    public TestService(Provider provider) {
         mAppContext = provider.getContext().getApplicationContext();
         mExecutorService = provider.lazyGet(ExecutorService.class);
         mTestChangeNotifier = provider.lazyGet(TestChangeNotifier.class);
@@ -90,38 +98,34 @@ public class TestStateModifier {
         mMcqDistractorGenerator = provider.lazyGet(McqDistractorGenerator.class);
     }
 
-    public Single<TestState> previousCard(TestState testState) {
-        return Single.fromCallable(() -> {
-            synchronized (mLock) {
-                Card card = testState.previousCard();
-                if (card == null) {
-                    return testState;
-                }
-                Test test = mTestDao.get().getTestById(testState.getTestId());
-                testState.onCardShown();
-                generateMcqOptionsIfNeeded(testState);
-                serializeTest(testState, test);
-                mTestChangeNotifier.get().testStateChange(testState);
+    public TestState previousCard(TestState testState) throws IOException {
+        synchronized (mLock) {
+            Card card = testState.previousCard();
+            if (card == null) {
                 return testState;
             }
-        }).subscribeOn(Schedulers.from(mExecutorService.get()));
+            Test test = mTestDao.get().getTestById(testState.getTestId());
+            testState.onCardShown();
+            generateMcqOptionsIfNeeded(testState);
+            serializeTest(testState, test);
+            mTestChangeNotifier.get().testStateChange(testState);
+            return testState;
+        }
     }
 
-    public Single<TestState> nextCard(TestState testState) {
-        return Single.fromCallable(() -> {
-            synchronized (mLock) {
-                Card card = testState.nextCard();
-                if (card == null) {
-                    return testState;
-                }
-                Test test = mTestDao.get().getTestById(testState.getTestId());
-                testState.onCardShown();
-                generateMcqOptionsIfNeeded(testState);
-                serializeTest(testState, test);
-                mTestChangeNotifier.get().testStateChange(testState);
+    public TestState nextCard(TestState testState) throws IOException {
+        synchronized (mLock) {
+            Card card = testState.nextCard();
+            if (card == null) {
                 return testState;
             }
-        }).subscribeOn(Schedulers.from(mExecutorService.get()));
+            Test test = mTestDao.get().getTestById(testState.getTestId());
+            testState.onCardShown();
+            generateMcqOptionsIfNeeded(testState);
+            serializeTest(testState, test);
+            mTestChangeNotifier.get().testStateChange(testState);
+            return testState;
+        }
     }
 
     /**
@@ -144,37 +148,35 @@ public class TestStateModifier {
      * @return the updated test state, sessionComplete is true when the last
      * card was graded
      */
-    public Single<GradeResult> gradeCurrentCard(TestState testState, int grade) {
-        return Single.fromCallable(() -> {
-            synchronized (mLock) {
-                Card card = testState.currentCard();
-                Test test = mTestDao.get().getTestById(testState.getTestId());
-                if (test == null) {
-                    return new GradeResult(testState, false);
-                }
-                boolean cardExists = mCardDao.get().getCardByCardId(card.id) != null;
-                Date now = new Date();
-                if (cardExists) {
-                    TestState.GradedAppearance existing =
-                            testState.getGradedAppearance(testState.getCurrentCardIndex());
-                    if (existing == null) {
-                        applyFreshGrade(testState, card, grade, now);
-                    } else {
-                        applyRegrade(testState, card, grade, now, existing);
-                    }
-                }
-                // check BEFORE nextCard(): TestState.nextCard() no-ops on the last card
-                boolean sessionComplete = testState.getCurrentCardIndex() >= testState.getTotalCards() - 1;
-                if (!sessionComplete) {
-                    testState.nextCard();
-                    testState.onCardShown();
-                    generateMcqOptionsIfNeeded(testState);
-                    serializeTest(testState, test);
-                    mTestChangeNotifier.get().testStateChange(testState);
-                }
-                return new GradeResult(testState, sessionComplete);
+    public GradeResult gradeCurrentCard(TestState testState, int grade) throws IOException {
+        synchronized (mLock) {
+            Card card = testState.currentCard();
+            Test test = mTestDao.get().getTestById(testState.getTestId());
+            if (test == null) {
+                return new GradeResult(testState, false);
             }
-        }).subscribeOn(Schedulers.from(mExecutorService.get()));
+            boolean cardExists = mCardDao.get().getCardByCardId(card.id) != null;
+            Date now = new Date();
+            if (cardExists) {
+                TestState.GradedAppearance existing =
+                        testState.getGradedAppearance(testState.getCurrentCardIndex());
+                if (existing == null) {
+                    applyFreshGrade(testState, card, grade, now);
+                } else {
+                    applyRegrade(testState, card, grade, now, existing);
+                }
+            }
+            // check BEFORE nextCard(): TestState.nextCard() no-ops on the last card
+            boolean sessionComplete = testState.getCurrentCardIndex() >= testState.getTotalCards() - 1;
+            if (!sessionComplete) {
+                testState.nextCard();
+                testState.onCardShown();
+                generateMcqOptionsIfNeeded(testState);
+                serializeTest(testState, test);
+                mTestChangeNotifier.get().testStateChange(testState);
+            }
+            return new GradeResult(testState, sessionComplete);
+        }
     }
 
     /**
@@ -265,21 +267,17 @@ public class TestStateModifier {
         return testState.getTotalCards() - 1;
     }
 
-    public Single<Optional<TestState>> stopActiveTest() {
-        return Single.fromCallable(() -> {
-            synchronized (mLock) {
-                TestState testState = getActiveTestSync();
-                return Optional.ofNullable(stopTestSync(testState));
-            }
-        }).subscribeOn(Schedulers.from(mExecutorService.get()));
+    public Optional<TestState> stopActiveTest() throws IOException, ClassNotFoundException {
+        synchronized (mLock) {
+            TestState testState = getActiveTestSync();
+            return Optional.ofNullable(stopTestSync(testState));
+        }
     }
 
-    public Single<TestState> stopTest(TestState testState) {
-        return Single.fromCallable(() -> {
-            synchronized (mLock) {
-                return stopTestSync(testState);
-            }
-        }).subscribeOn(Schedulers.from(mExecutorService.get()));
+    public TestState stopTest(TestState testState) {
+        synchronized (mLock) {
+            return stopTestSync(testState);
+        }
     }
 
     private TestState stopTestSync(TestState testState) {
@@ -300,12 +298,10 @@ public class TestStateModifier {
     /**
      * @return any test that is currently running
      */
-    public Single<Optional<TestState>> getActiveTest() {
-        return Single.fromCallable(() -> {
-            synchronized (mLock) {
-                return Optional.ofNullable(getActiveTestSync());
-            }
-        }).subscribeOn(Schedulers.from(mExecutorService.get()));
+    public Optional<TestState> getActiveTest() throws IOException, ClassNotFoundException {
+        synchronized (mLock) {
+            return Optional.ofNullable(getActiveTestSync());
+        }
     }
 
     @Nullable
@@ -345,24 +341,21 @@ public class TestStateModifier {
      * @return the newly started test state with the excluded suspended count
      * @throws ValidationException when the deck list is empty or no selectable cards remain
      */
-    public Single<StartTestResult> startTest(List<Deck> deckList, int testMode) {
-        return Single.fromCallable(() -> {
-                    synchronized (mLock) {
-                        if (deckList != null && !deckList.isEmpty()) {
-                            List<Long> deckIds = new ArrayList<>();
-                            for (Deck deck : deckList) {
-                                deckIds.add(deck.id);
-                            }
-                            List<Card> allCards = mCardDao.get().findCardByDeckIds(deckIds);
-                            List<Card> selectableCards = mStudyDao.get().findNonSuspendedCardsByDeckIds(deckIds);
-                            int skippedSuspended = allCards.size() - selectableCards.size();
-                            return new StartTestResult(prepareTest(selectableCards, testMode), skippedSuspended);
-                        } else {
-                            throw new ValidationException(mAppContext.getString(R.string.error_no_card_from_deck));
-                        }
-                    }
-                })
-                .subscribeOn(Schedulers.from(mExecutorService.get()));
+    public StartTestResult startTest(List<Deck> deckList, int testMode) throws IOException {
+        synchronized (mLock) {
+            if (deckList != null && !deckList.isEmpty()) {
+                List<Long> deckIds = new ArrayList<>();
+                for (Deck deck : deckList) {
+                    deckIds.add(deck.id);
+                }
+                List<Card> allCards = mCardDao.get().findCardByDeckIds(deckIds);
+                List<Card> selectableCards = mStudyDao.get().findNonSuspendedCardsByDeckIds(deckIds);
+                int skippedSuspended = allCards.size() - selectableCards.size();
+                return new StartTestResult(prepareTest(selectableCards, testMode), skippedSuspended);
+            } else {
+                throw new ValidationException(mAppContext.getString(R.string.error_no_card_from_deck));
+            }
+        }
     }
 
     /**
@@ -374,23 +367,20 @@ public class TestStateModifier {
      * selectable cards were held back by the daily limits, the error is
      * error_daily_limit_reached, otherwise error_no_due_cards
      */
-    public Single<TestState> startAllDueTest() {
-        return Single.fromCallable(() -> {
-                    synchronized (mLock) {
-                        LimitedStudySelection selection = mStudyRepository.get()
-                                .findDueCardsLimited(System.currentTimeMillis());
-                        if (selection.totalSelected() == 0) {
-                            throw new ValidationException(mAppContext.getString(
-                                    selection.isOnlyHeldBack()
-                                            ? R.string.error_daily_limit_reached
-                                            : R.string.error_no_due_cards));
-                        }
-                        return prepareTest(selection.getDueCards(), selection.getNewCards(),
-                                TestMode.normalize(
-                                        mAppSharedPreferences.get().getLastTestMode()));
-                    }
-                })
-                .subscribeOn(Schedulers.from(mExecutorService.get()));
+    public TestState startAllDueTest() throws IOException {
+        synchronized (mLock) {
+            LimitedStudySelection selection = mStudyRepository.get()
+                    .findDueCardsLimited(System.currentTimeMillis());
+            if (selection.totalSelected() == 0) {
+                throw new ValidationException(mAppContext.getString(
+                        selection.isOnlyHeldBack()
+                                ? R.string.error_daily_limit_reached
+                                : R.string.error_no_due_cards));
+            }
+            return prepareTest(selection.getDueCards(), selection.getNewCards(),
+                    TestMode.normalize(
+                            mAppSharedPreferences.get().getLastTestMode()));
+        }
     }
 
     /**
@@ -403,32 +393,29 @@ public class TestStateModifier {
      * daily limits, the error is error_daily_limit_reached, otherwise
      * error_no_due_cards
      */
-    public Single<TestState> startDueTestForDecks(List<Deck> deckList) {
-        return Single.fromCallable(() -> {
-                    synchronized (mLock) {
-                        if (deckList != null && !deckList.isEmpty()) {
-                            List<Long> deckIds = new ArrayList<>();
-                            for (Deck deck : deckList) {
-                                deckIds.add(deck.id);
-                            }
-                            LimitedStudySelection selection = mStudyRepository.get()
-                                    .findDueCardsLimitedByDeckIds(deckIds,
-                                            System.currentTimeMillis());
-                            if (selection.totalSelected() == 0) {
-                                throw new ValidationException(mAppContext.getString(
-                                        selection.isOnlyHeldBack()
-                                                ? R.string.error_daily_limit_reached
-                                                : R.string.error_no_due_cards));
-                            }
-                            return prepareTest(selection.getDueCards(), selection.getNewCards(),
-                                    TestMode.normalize(
-                                            mAppSharedPreferences.get().getLastTestMode()));
-                        } else {
-                            throw new ValidationException(mAppContext.getString(R.string.error_no_due_cards));
-                        }
-                    }
-                })
-                .subscribeOn(Schedulers.from(mExecutorService.get()));
+    public TestState startDueTestForDecks(List<Deck> deckList) throws IOException {
+        synchronized (mLock) {
+            if (deckList != null && !deckList.isEmpty()) {
+                List<Long> deckIds = new ArrayList<>();
+                for (Deck deck : deckList) {
+                    deckIds.add(deck.id);
+                }
+                LimitedStudySelection selection = mStudyRepository.get()
+                        .findDueCardsLimitedByDeckIds(deckIds,
+                                System.currentTimeMillis());
+                if (selection.totalSelected() == 0) {
+                    throw new ValidationException(mAppContext.getString(
+                            selection.isOnlyHeldBack()
+                                    ? R.string.error_daily_limit_reached
+                                    : R.string.error_no_due_cards));
+                }
+                return prepareTest(selection.getDueCards(), selection.getNewCards(),
+                        TestMode.normalize(
+                                mAppSharedPreferences.get().getLastTestMode()));
+            } else {
+                throw new ValidationException(mAppContext.getString(R.string.error_no_due_cards));
+            }
+        }
     }
 
     /**
@@ -438,19 +425,16 @@ public class TestStateModifier {
      * @return the newly started test state
      * @throws ValidationException when the id list is empty or no selectable cards remain
      */
-    public Single<TestState> startTestWithCardIds(List<Long> cardIds) {
-        return Single.fromCallable(() -> {
-                    synchronized (mLock) {
-                        if (cardIds != null && !cardIds.isEmpty()) {
-                            List<Card> selectableCards = mStudyDao.get().findNonSuspendedCardsByCardIds(cardIds);
-                            return prepareTest(selectableCards, TestMode.normalize(
-                                    mAppSharedPreferences.get().getLastTestMode()));
-                        } else {
-                            throw new ValidationException(mAppContext.getString(R.string.error_no_card_from_deck));
-                        }
-                    }
-                })
-                .subscribeOn(Schedulers.from(mExecutorService.get()));
+    public TestState startTestWithCardIds(List<Long> cardIds) throws IOException {
+        synchronized (mLock) {
+            if (cardIds != null && !cardIds.isEmpty()) {
+                List<Card> selectableCards = mStudyDao.get().findNonSuspendedCardsByCardIds(cardIds);
+                return prepareTest(selectableCards, TestMode.normalize(
+                        mAppSharedPreferences.get().getLastTestMode()));
+            } else {
+                throw new ValidationException(mAppContext.getString(R.string.error_no_card_from_deck));
+            }
+        }
     }
 
     @NonNull

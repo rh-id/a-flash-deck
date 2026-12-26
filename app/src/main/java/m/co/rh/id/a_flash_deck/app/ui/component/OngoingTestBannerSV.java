@@ -28,7 +28,7 @@ import java.util.Optional;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import m.co.rh.id.a_flash_deck.R;
-import m.co.rh.id.a_flash_deck.app.provider.modifier.TestStateModifier;
+import m.co.rh.id.a_flash_deck.app.provider.command.TestStateModifierCmd;
 import m.co.rh.id.a_flash_deck.base.constants.Routes;
 import m.co.rh.id.a_flash_deck.base.model.TestState;
 import m.co.rh.id.a_flash_deck.base.provider.IStatefulViewProvider;
@@ -52,7 +52,7 @@ public class OngoingTestBannerSV extends StatefulView<Activity> implements Requi
     private transient INavigator mNavigator;
     private transient Provider mSvProvider;
     private transient RxDisposer mRxDisposer;
-    private transient TestStateModifier mTestStateModifier;
+    private transient TestStateModifierCmd mTestStateModifier;
     private transient TestChangeNotifier mTestChangeNotifier;
     private transient BehaviorSubject<Optional<TestState>> mTestStateSubject;
 
@@ -60,7 +60,7 @@ public class OngoingTestBannerSV extends StatefulView<Activity> implements Requi
     public void provideComponent(Provider provider) {
         mSvProvider = provider.get(IStatefulViewProvider.class);
         mRxDisposer = mSvProvider.get(RxDisposer.class);
-        mTestStateModifier = mSvProvider.get(TestStateModifier.class);
+        mTestStateModifier = mSvProvider.get(TestStateModifierCmd.class);
         mTestChangeNotifier = mSvProvider.get(TestChangeNotifier.class);
         mTestStateSubject = BehaviorSubject.create();
     }

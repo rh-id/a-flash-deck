@@ -237,4 +237,35 @@
     <string name="study_more_with_count">Emprender dapli ( %1$d reservads )</string>
     <string name="error_daily_limit_reached">Limit daily cuntanschì. Ils limits pon vegnir adattads cur ch\'il pachet vegn modifitgà.</string>
     <string name="error_invalid_card_limit">Ils limits daily ne pon betg esser negativs</string>
+    <!-- Text import (paste / csv-tsv-txt file) -->
+    <string name="error_paste_no_cards">Neginas chartas validas per importar</string>
+    <string name="error_paste_deck_target">Tscherni in pachet en il qual importar</string>
+    <string name="import_text_summary_result">Importadas %1$d chartas en %2$s</string>
+    <string name="title_paste_cards">Encollar chartas</string>
+    <string name="hint_paste_box">Ina charta per lingia, dumonda e resposta spartidas cun tabulatur u virgula</string>
+    <string name="paste_separator">Separatur</string>
+    <string name="paste_separator_tab">Tabulatur</string>
+    <string name="paste_separator_comma">Virgula</string>
+    <string name="paste_separator_semicolon">Punct e virgula</string>
+    <string name="paste_separator_pipe">Lingia verticala</string>
+    <string name="paste_header_row">L\'emprima lingia è ina lingia da titel</string>
+    <string name="paste_import_into">Importar en</string>
+    <string name="paste_deck_new">Nov pachet</string>
+    <string name="paste_deck_existing">Pachet existent</string>
+    <string name="paste_deck_name_hint">Num dal pachet</string>
+    <string name="button_select_deck">Tscherner pachet</string>
+    <string name="button_import_cards">Importar</string>
+    <string name="preview_summary">%1$d chartas, %2$d lingias ignoradas, %3$d avis</string>
+    <string name="title_format_help">Format sustegnì</string>
+    <string name="message_format_help">Ina charta per lingia, champs spartids cun tabulatur, virgula, punct e virgula u lingia verticala.\nEmprima colonna: question, segunda colonna: answer, terza colonna opziunala: reversible (true/false).\nIna lingia da titel che numna las colonnas vegn enconuschida automaticamain e po vegnir deactivada.\nExport da texts Anki (dossiers che cumenzan cun #separator:) vegn sustegnì.\nLa documentaziun cumpletta dal format sa chatta en docs/deck-json-schema.md en l\'archiv dal project.</string>
+    <string name="paste_problem_no_separator">Lingia %1$d: nagin separatur chattà</string>
+    <string name="paste_problem_missing_question">Lingia %1$d: dumonda vida</string>
+    <string name="paste_problem_missing_answer">Lingia %1$d: resposta vida</string>
+    <string name="paste_problem_invalid_reversible">Lingia %1$d: reversible sto esser true u false</string>
+    <string name="paste_problem_input_too_large">L\'endataziun è memia gronda</string>
+    <string name="paste_problem_empty_input">Nagut per importar</string>
+    <string name="paste_problem_more">Ulteriurs %1$d problems vegnan betg mussads</string>
+    <string name="error_invalid_text_file">Il dossier n\'è betg in dossier da text valid</string>
+    <string name="error_file_too_large">La datoteca è memia gronda per l\'import</string>
+    <string name="title_export_csv">Exportar CSV</string>
 </resources>

@@ -33,6 +33,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.drawerlayout.widget.DrawerLayout;
 
+import java.io.File;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -48,8 +49,9 @@ import m.co.rh.id.a_flash_deck.R;
 import m.co.rh.id.a_flash_deck.ai.service.GeminiService;
 import m.co.rh.id.a_flash_deck.ai.ui.page.GenerateDeckFromExistingPage;
 import m.co.rh.id.a_flash_deck.app.provider.command.NewCardCmd;
-import m.co.rh.id.a_flash_deck.app.provider.component.ExportImportCoordinator;
-import m.co.rh.id.a_flash_deck.app.provider.component.TestWorkflowCoordinator;
+import m.co.rh.id.a_flash_deck.app.provider.coordinator.ExportImportCoordinator;
+import m.co.rh.id.a_flash_deck.app.provider.component.PasteImportQueue;
+import m.co.rh.id.a_flash_deck.app.provider.coordinator.TestWorkflowCoordinator;
 import m.co.rh.id.a_flash_deck.app.ui.component.OngoingTestBannerSV;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.component.IAppNotificationHandler;
@@ -105,6 +107,7 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
     private transient WidgetUpdateScheduler mWidgetUpdateScheduler;
     private transient DeckChangeNotifier mDeckChangeNotifier;
     private transient TestChangeNotifier mTestChangeNotifier;
+    private transient PasteImportQueue mPasteImportQueue;
     private transient Button mStudyDueCardsButton;
     private transient boolean mStudyDueCardsShown;
     private transient boolean mPrimerOffered;
@@ -130,8 +133,9 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
         mWidgetUpdateScheduler = mSvProvider.get(WidgetUpdateScheduler.class);
         mDeckChangeNotifier = mSvProvider.get(DeckChangeNotifier.class);
         mTestChangeNotifier = mSvProvider.get(TestChangeNotifier.class);
-        mTestWorkflowCoordinator = new TestWorkflowCoordinator(mSvProvider, mRxDisposer);
-        mExportImportCoordinator = new ExportImportCoordinator(mSvProvider, mRxDisposer);
+        mPasteImportQueue = mSvProvider.get(PasteImportQueue.class);
+        mTestWorkflowCoordinator = mSvProvider.get(TestWorkflowCoordinator.class);
+        mExportImportCoordinator = mSvProvider.get(ExportImportCoordinator.class);
     }
 
     @Override
@@ -168,7 +172,9 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
         Button addNotificationButton = rootLayout.findViewById(R.id.button_add_notification);
         Button exportDeckButton = rootLayout.findViewById(R.id.button_export_deck);
         Button exportAnkiButton = rootLayout.findViewById(R.id.button_export_anki);
+        Button exportCsvButton = rootLayout.findViewById(R.id.button_export_csv);
         Button importDeckButton = rootLayout.findViewById(R.id.button_import_deck);
+        Button pasteCardsButton = rootLayout.findViewById(R.id.button_paste_cards);
         Button generateDeckAiButton = rootLayout.findViewById(R.id.button_generate_deck_ai);
         Button generateDeckFromExistingAiButton = rootLayout.findViewById(R.id.button_generate_deck_from_existing_ai);
         Button generateDeckFromImageAiButton = rootLayout.findViewById(R.id.button_generate_deck_from_image_ai);
@@ -179,7 +185,9 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
         addNotificationButton.setOnClickListener(this);
         exportDeckButton.setOnClickListener(this);
         exportAnkiButton.setOnClickListener(this);
+        exportCsvButton.setOnClickListener(this);
         importDeckButton.setOnClickListener(this);
+        pasteCardsButton.setOnClickListener(this);
         generateDeckAiButton.setOnClickListener(this);
         generateDeckFromExistingAiButton.setOnClickListener(this);
         generateDeckFromImageAiButton.setOnClickListener(this);
@@ -217,6 +225,14 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
                 mWidgetUpdateScheduler.getWidgetTapEventFlow()
                         .delay(500, TimeUnit.MILLISECONDS, AndroidSchedulers.mainThread())
                         .subscribe(this::handleWidgetTap));
+
+        // paste-cards file opens queued during cold start (ACTION_VIEW while
+        // the splash was still showing): consumed with the same delayed guard
+        // as the widget taps so the splash replace finishes first
+        mRxDisposer.add("createView_pasteImport",
+                mPasteImportQueue.getPasteFileEventFlow()
+                        .delay(500, TimeUnit.MILLISECONDS, AndroidSchedulers.mainThread())
+                        .subscribe(this::handlePasteFileOpen));
 
         refreshDueCardCount(activity);
         mRxDisposer.add("createView_dueCardCount_cardAdded",
@@ -324,8 +340,12 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
             mExportImportCoordinator.exportFlow(mNavigator, false);
         } else if (id == R.id.button_export_anki) {
             mExportImportCoordinator.exportFlow(mNavigator, true);
+        } else if (id == R.id.button_export_csv) {
+            mExportImportCoordinator.exportCsvFlow(mNavigator);
         } else if (id == R.id.button_import_deck) {
             mExportImportCoordinator.importFlow(mNavigator.getActivity());
+        } else if (id == R.id.button_paste_cards) {
+            mNavigator.push(Routes.PASTE_CARDS_PAGE, PasteCardsPage.Args.forBlank());
         } else if (id == R.id.button_generate_deck_ai) {
             pushAiRouteIfConfigured(Routes.AI_GENERATE_DECK_PAGE);
         } else if (id == R.id.button_generate_deck_from_existing_ai) {
@@ -425,6 +445,19 @@ public class HomePage extends StatefulView<Activity> implements RequireComponent
                                     Toast.LENGTH_SHORT).show();
                             mWidgetUpdateScheduler.updateAll();
                         }));
+    }
+
+    /**
+     * Pushes the paste-cards page for a delimited-text file opened via
+     * ACTION_VIEW during cold start. The temp file was already copied and
+     * validated (zip magic guard) in MainActivity.
+     */
+    private void handlePasteFileOpen(PasteImportQueue.PasteFileEvent pasteFileEvent) {
+        File tempFile = new File(pasteFileEvent.tempFilePath);
+        mNavigator.push(Routes.PASTE_CARDS_PAGE,
+                PasteCardsPage.Args.forFile(tempFile,
+                        pasteFileEvent.suggestedDeckName,
+                        pasteFileEvent.headerDetected));
     }
 
     /**

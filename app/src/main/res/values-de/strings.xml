@@ -237,4 +237,35 @@
     <string name="study_more_with_count">Mehr lernen ( %1$d zurückgehalten )</string>
     <string name="error_daily_limit_reached">Tageslimit erreicht. Die Limits lassen sich beim Bearbeiten des Kartensatzes anpassen.</string>
     <string name="error_invalid_card_limit">Tageslimits dürfen nicht negativ sein</string>
+    <!-- Text import (paste / csv-tsv-txt file) -->
+    <string name="error_paste_no_cards">Keine gültigen Karten zum Importieren</string>
+    <string name="error_paste_deck_target">Wähle einen Kartensatz zum Importieren aus</string>
+    <string name="import_text_summary_result">%1$d Karte(n) in %2$s importiert</string>
+    <string name="title_paste_cards">Karten einfügen</string>
+    <string name="hint_paste_box">Eine Karte pro Zeile, Frage und Antwort durch Tabulator oder Komma getrennt</string>
+    <string name="paste_separator">Trennzeichen</string>
+    <string name="paste_separator_tab">Tabulator</string>
+    <string name="paste_separator_comma">Komma</string>
+    <string name="paste_separator_semicolon">Semikolon</string>
+    <string name="paste_separator_pipe">senkrechter Strich</string>
+    <string name="paste_header_row">Erste Zeile ist eine Kopfzeile</string>
+    <string name="paste_import_into">Importieren in</string>
+    <string name="paste_deck_new">Neuer Kartensatz</string>
+    <string name="paste_deck_existing">Vorhandener Kartensatz</string>
+    <string name="paste_deck_name_hint">Kartensatzname</string>
+    <string name="button_select_deck">Kartensatz auswählen</string>
+    <string name="button_import_cards">Importieren</string>
+    <string name="preview_summary">%1$d Karten, %2$d Zeilen übersprungen, %3$d Warnungen</string>
+    <string name="title_format_help">Unterstütztes Format</string>
+    <string name="message_format_help">Eine Karte pro Zeile, Felder durch Tabulator, Komma, Semikolon oder senkrechten Strich getrennt.\nErste Spalte: question, zweite Spalte: answer, optionale dritte Spalte: reversible (true/false).\nEine Kopfzeile mit den Spaltennamen wird automatisch erkannt und lässt sich umschalten.\nAnki-Textexporte (Dateien, die mit #separator: beginnen) werden unterstützt.\nDie vollständige Formatdokumentation befindet sich in docs/deck-json-schema.md im Repository des Projekts.</string>
+    <string name="paste_problem_no_separator">Zeile %1$d: kein Trennzeichen gefunden</string>
+    <string name="paste_problem_missing_question">Zeile %1$d: leere Frage</string>
+    <string name="paste_problem_missing_answer">Zeile %1$d: leere Antwort</string>
+    <string name="paste_problem_invalid_reversible">Zeile %1$d: reversible muss true oder false sein</string>
+    <string name="paste_problem_input_too_large">Die Eingabe ist zu groß</string>
+    <string name="paste_problem_empty_input">Nichts zu importieren</string>
+    <string name="paste_problem_more">%1$d weitere Probleme nicht angezeigt</string>
+    <string name="error_invalid_text_file">Die Datei ist keine gültige Textdatei</string>
+    <string name="error_file_too_large">Die Datei ist zu groß zum Importieren</string>
+    <string name="title_export_csv">CSV exportieren</string>
 </resources>

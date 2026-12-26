@@ -49,6 +49,7 @@ import m.co.rh.id.a_flash_deck.ai.ui.page.GenerateDeckFromExistingPage;
 import m.co.rh.id.a_flash_deck.ai.ui.page.GenerateDeckFromImagePage;
 import m.co.rh.id.a_flash_deck.ai.ui.page.GenerateDeckFromTopicPage;
 import m.co.rh.id.a_flash_deck.app.ui.page.HomePage;
+import m.co.rh.id.a_flash_deck.app.ui.page.PasteCardsPage;
 import m.co.rh.id.a_flash_deck.app.ui.page.NotificationTimerListPage;
 import m.co.rh.id.a_flash_deck.app.ui.page.SettingsPage;
 import m.co.rh.id.a_flash_deck.app.ui.page.SplashPage;
@@ -94,6 +95,7 @@ public class NavigatorProvider implements ProviderDisposable {
         navMap.put(Routes.DONATIONS_PAGE, (args, activity) -> new DonationsPage());
         navMap.put(Routes.CARD_SHOW_HOME_PAGE, (args, activity) -> new CardShowHomePage());
         navMap.put(Routes.CARD_DETAIL_PAGE, (args, activity) -> new CardDetailPage());
+        navMap.put(Routes.PASTE_CARDS_PAGE, (args, activity) -> new PasteCardsPage());
         navMap.put(Routes.CARD_SHOW_PAGE, (args, activity) -> new CardShowPage());
         navMap.put(Routes.DECK_DETAIL_DIALOG, (args, activity) -> new DeckDetailSVDialog());
         navMap.put(Routes.DECK_SELECT_PAGE, (args, activity) -> new DeckSelectPage());

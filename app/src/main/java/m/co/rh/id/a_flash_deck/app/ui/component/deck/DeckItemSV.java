@@ -41,7 +41,7 @@ import m.co.rh.id.a_flash_deck.R;
 import m.co.rh.id.a_flash_deck.app.provider.command.DeckQueryCmd;
 import m.co.rh.id.a_flash_deck.app.provider.command.DeleteDeckCmd;
 import m.co.rh.id.a_flash_deck.app.provider.component.AppShortcutHandler;
-import m.co.rh.id.a_flash_deck.app.provider.component.TestWorkflowCoordinator;
+import m.co.rh.id.a_flash_deck.app.provider.coordinator.TestWorkflowCoordinator;
 import m.co.rh.id.a_flash_deck.app.ui.page.CardListPage;
 import m.co.rh.id.a_flash_deck.app.ui.page.DeckDetailSVDialog;
 import m.co.rh.id.a_flash_deck.base.constants.Routes;
@@ -394,7 +394,7 @@ public class DeckItemSV extends StatefulView<Activity> implements RequireCompone
     public boolean onMenuItemClick(MenuItem item) {
         int id = item.getItemId();
         if (id == R.id.menu_study_due) {
-            new TestWorkflowCoordinator(mSvProvider, mRxDisposer)
+            mSvProvider.get(TestWorkflowCoordinator.class)
                     .startDueTestForDecksFlow(mNavigator, Collections.singletonList(mDeck.getValue().clone()));
             return true;
         } else if (id == R.id.menu_create_shuffle_shortcut) {

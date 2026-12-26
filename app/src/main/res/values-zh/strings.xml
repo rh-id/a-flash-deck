@@ -238,4 +238,35 @@
     <string name="study_more_with_count">继续学习（剩余 %1$d 张）</string>
     <string name="error_daily_limit_reached">已达到每日学习限制。您可以在编辑牌组时调整限制。</string>
     <string name="error_invalid_card_limit">每日限制不能为负数</string>
+    <!-- Text import (paste / csv-tsv-txt file) -->
+    <string name="error_paste_no_cards">没有可导入的有效卡片</string>
+    <string name="error_paste_deck_target">请选择要导入的牌组</string>
+    <string name="import_text_summary_result">已将 %1$d 张卡片导入 %2$s</string>
+    <string name="title_paste_cards">粘贴卡片</string>
+    <string name="hint_paste_box">每行一张卡片，问题与答案用制表符或逗号分隔</string>
+    <string name="paste_separator">分隔符</string>
+    <string name="paste_separator_tab">制表符</string>
+    <string name="paste_separator_comma">逗号</string>
+    <string name="paste_separator_semicolon">分号</string>
+    <string name="paste_separator_pipe">竖线</string>
+    <string name="paste_header_row">首行为表头行</string>
+    <string name="paste_import_into">导入到</string>
+    <string name="paste_deck_new">新牌组</string>
+    <string name="paste_deck_existing">现有牌组</string>
+    <string name="paste_deck_name_hint">牌组名称</string>
+    <string name="button_select_deck">选择牌组</string>
+    <string name="button_import_cards">导入</string>
+    <string name="preview_summary">%1$d 张卡片，跳过 %2$d 行，%3$d 个警告</string>
+    <string name="title_format_help">支持的格式</string>
+    <string name="message_format_help">每行一张卡片，字段用制表符、逗号、分号或竖线分隔。\n第一列：question，第二列：answer，可选的第三列：reversible（true/false）。\n自动检测命名了各列的表头行，也可手动切换。\n支持 Anki 文本文件导出（以 #separator: 开头的文件）。\n完整格式文档见项目仓库中的 docs/deck-json-schema.md。</string>
+    <string name="paste_problem_no_separator">第 %1$d 行：未找到分隔符</string>
+    <string name="paste_problem_missing_question">第 %1$d 行：问题为空</string>
+    <string name="paste_problem_missing_answer">第 %1$d 行：答案为空</string>
+    <string name="paste_problem_invalid_reversible">第 %1$d 行：reversible 必须为 true 或 false</string>
+    <string name="paste_problem_input_too_large">输入内容过大</string>
+    <string name="paste_problem_empty_input">没有可导入的内容</string>
+    <string name="paste_problem_more">还有 %1$d 个问题未显示</string>
+    <string name="error_invalid_text_file">该文件不是有效的文本文件</string>
+    <string name="error_file_too_large">文件过大，无法导入</string>
+    <string name="title_export_csv">导出 CSV</string>
 </resources>

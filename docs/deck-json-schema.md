@@ -5,6 +5,10 @@ decks on a computer and import them via the app's **Import** feature.
 `scripts/build_deck.py` (standard-library-only Python 3.9+) builds and fixes
 these files for you — see [Usage](#usage) at the bottom.
 
+For plain card content (no media) there is also a quick path: the app imports
+delimited text and exports Anki-style CSV directly — see
+[In-app delimited text import/export](#in-app-delimited-text-importexport).
+
 ## Container
 
 A native export is a ZIP file containing:
@@ -142,16 +146,98 @@ What actually goes into the ZIP entry — minified form (maximum compatibility):
 6. **Media fields are file names, not paths**, and `""` means "no media". The
    referenced files must exist inside the ZIP under `media/image|voice/question|answer/`.
 
+## In-app delimited text import/export
+
+Since the paste-cards feature (issue #45), the app can import and export
+plain delimited text directly — no helper script and no native-format file
+needed. This is the quickest way to move plain question/answer content.
+
+### In-app import (Paste cards)
+
+Home → **Paste cards** accepts text pasted into the box, or a
+`.csv`/`.tsv`/`.txt` file picked through the file chooser (delimited-text
+files there are routed to the paste-cards page) or any file handed to the app
+through the system "Open with" dialog. The rules below are implemented by
+`DelimitedTextParser` (base module) and mirrored by `scripts/build_deck.py`:
+
+- Encoding is UTF-8; a leading BOM is tolerated.
+- One card per line; blank lines are skipped and counted.
+- Field separator: Tab, Comma, Semicolon or Pipe — auto-detected, selectable
+  in the UI, or dictated by a leading `#separator:` line (see below).
+- Fields may be wrapped in double quotes per RFC-4180: `""` inside a quoted
+  field is a literal quote, and quoted fields may contain the separator and
+  line breaks.
+- Cells are trimmed.
+- Each row needs a question and an answer; an optional third column holds
+  `reversible` (`true`/`false`, case-insensitive).
+- Rows whose trimmed question + answer exactly duplicate an earlier row of
+  the same input are skipped.
+- The first data row is auto-detected as a header row when it names the
+  columns (`question`, `answer`, optional `reversible`; case-insensitive;
+  unknown columns are ignored); the "first row is a header row" toggle in the
+  UI overrides the detection. Without a header row, columns are mapped
+  positionally.
+- Leading Anki-style `#` lines are honored or skipped: `#separator:Comma`
+  (also `Semicolon`, `Tab`, `Space`, `Pipe`, `Colon`, case-insensitive, or
+  any single character) selects the delimiter for the whole file, while other
+  `#` lines such as `#html:` or `#tags column:` are simply ignored — the app
+  has no tags or notetypes. `#` lines after the first data line are parsed
+  as data, never honored.
+- Rows with problems (no separator found, empty question/answer, invalid
+  reversible value) are listed per line in the preview before anything is
+  imported, so nothing half-broken gets in.
+
+### In-app CSV export
+
+Deck selection → **Export CSV** writes a UTF-8 `.csv` file:
+
+```
+#separator:Comma
+#html:false
+#columns:question,answer,reversible
+question,answer,reversible
+<question>,<answer>,<true|false>
+```
+
+Fields containing a comma, a double quote or a line break are quoted per
+RFC-4180. The leading `#` headers make the file importable by Anki Desktop
+as-is, and by this app's own paste-cards import (the `#separator:Comma` line
+selects the right delimiter). Media (images/voice) is **not** included in a
+CSV export — use the native export for that.
+
+### When to still use `build_deck.py`
+
+- **Bundling media** (images/voice recordings): CSV/text cannot carry media
+  files; `build` packages referenced local files into the native ZIP.
+- **Authoring JSON**: several decks with explicit settings in one file.
+- **Old app versions**: releases up to and including 2.0.0 only import the
+  native format with single-line JSON.
+- **Headerless CSV**: `build --no-header` maps column 0 to question,
+  column 1 to answer and an optional column 2 to reversible (true/false).
+- **Forcing a delimiter**: `build --delimiter comma|tab|semicolon|pipe`
+  bypasses auto-detection (and wins over a `#separator:` line).
+
 ## Usage
 
 `scripts/build_deck.py` needs only Python 3.9+ (no third-party packages).
 
 Build from a CSV (header row with `question`, `answer`; optional `reversible`
 (true/false) and media path columns `questionImage`, `questionVoice`,
-`answerImage`, `answerVoice`):
+`answerImage`, `answerVoice`). Leading Anki-style `#` lines are consumed and
+a `#separator:<value>` line overrides delimiter sniffing, so plain text
+exports from Anki Desktop and this app's own CSV export build directly:
 
 ```bash
 python scripts/build_deck.py build --input cards.csv --name "Spanish vocab" --output Decks.zip
+```
+
+For a CSV without a header row, map the columns positionally with
+`--no-header` (column 0 = question, column 1 = answer, optional column 2 =
+reversible true/false), and force a delimiter with
+`--delimiter comma|tab|semicolon|pipe` (skips auto-detection):
+
+```bash
+python scripts/build_deck.py build --input raw-cards.txt --no-header --delimiter comma --output Decks.zip
 ```
 
 Build from an authoring JSON file (one or more decks):

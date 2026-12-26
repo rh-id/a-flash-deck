@@ -23,6 +23,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -50,21 +51,25 @@ import java.util.concurrent.Executors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import m.co.rh.id.a_flash_deck.R;
 import m.co.rh.id.a_flash_deck.app.provider.command.ExportImportCmd;
 import m.co.rh.id.a_flash_deck.app.provider.component.AnkiApkgTestBuilder;
 import m.co.rh.id.a_flash_deck.app.provider.component.AnkiExporter;
 import m.co.rh.id.a_flash_deck.app.provider.component.AnkiImporter;
+import m.co.rh.id.a_flash_deck.app.provider.component.ExportImportService;
 import m.co.rh.id.a_flash_deck.app.util.provider.TestDatabaseProviderModule;
 import m.co.rh.id.a_flash_deck.base.dao.CardDao;
 import m.co.rh.id.a_flash_deck.base.dao.DeckDao;
 import m.co.rh.id.a_flash_deck.base.entity.Card;
 import m.co.rh.id.a_flash_deck.base.entity.Deck;
+import m.co.rh.id.a_flash_deck.base.exception.ValidationException;
 import m.co.rh.id.a_flash_deck.base.model.DeckModel;
 import m.co.rh.id.a_flash_deck.base.provider.CardMediaStore;
 import m.co.rh.id.a_flash_deck.base.provider.FileHelper;
 import m.co.rh.id.a_flash_deck.base.provider.ImageHelper;
 import m.co.rh.id.a_flash_deck.base.provider.notifier.DeckChangeNotifier;
 import m.co.rh.id.a_flash_deck.base.repository.DeckCardRepository;
+import m.co.rh.id.a_flash_deck.base.util.DelimitedTextParser;
 import m.co.rh.id.alogger.AndroidLogger;
 import m.co.rh.id.alogger.ILogger;
 import m.co.rh.id.aprovider.Provider;
@@ -97,6 +102,7 @@ public class ExportImportCmdTest {
                 providerRegistry.registerLazy(CardMediaStore.class, () -> new CardMediaStore(provider));
                 providerRegistry.registerLazy(AnkiImporter.class, () -> new AnkiImporter(provider));
                 providerRegistry.registerLazy(AnkiExporter.class, () -> new AnkiExporter(provider));
+                providerRegistry.registerLazy(ExportImportService.class, () -> new ExportImportService(provider));
             }
 
             @Override
@@ -587,6 +593,156 @@ public class ExportImportCmdTest {
         } finally {
             deleteDirectory(tempDir);
         }
+    }
+
+    /**
+     * Tests the CSV export format round-trip: a deck whose cards contain
+     * commas and double quotes exports as Anki-style CSV (#separator:Comma
+     * header) that the app's own DelimitedTextParser parses back into the
+     * same cards, including the reversible flags.
+     */
+    @Test
+    public void exportCsvFile_roundTrip() throws Exception {
+        ExportImportCmd cmd = new ExportImportCmd(testProvider);
+        DeckDao deckDao = testProvider.get(DeckDao.class);
+        CardDao cardDao = testProvider.get(CardDao.class);
+        Deck deck = new Deck();
+        deck.name = "csv deck";
+        deckDao.insertDeck(deck);
+        Card card = new Card();
+        card.deckId = deck.id;
+        card.question = "has, comma and \"quote\"";
+        card.answer = "plain answer";
+        card.isReversibleQA = true;
+        cardDao.insertCard(card);
+        Card card2 = new Card();
+        card2.deckId = deck.id;
+        card2.question = "simple question";
+        card2.answer = "also, with comma";
+        cardDao.insertCard(card2);
+
+        File csvFile = cmd.exportFile(Collections.singletonList(deck), "csv").blockingGet();
+        try {
+            assertTrue(csvFile.exists());
+            String text = DelimitedTextParser.readFile(csvFile);
+            // Anki-style header lines come first so Anki Desktop can import directly
+            String[] lines = text.split("\r?\n");
+            assertEquals("#separator:Comma", lines[0]);
+            assertEquals("#html:false", lines[1]);
+            assertEquals("#columns:question,answer,reversible", lines[2]);
+            assertEquals("question,answer,reversible", lines[3]);
+
+            // the app's own paste-cards parser restores the exact cards
+            DelimitedTextParser.ParseResult parseResult =
+                    new DelimitedTextParser().parse(text, ',', true);
+            assertEquals(0, parseResult.problemCount);
+            assertEquals(2, parseResult.rows.size());
+            DelimitedTextParser.Row resultRow = parseResult.rows.get(0);
+            assertEquals(card.question, resultRow.question);
+            assertEquals(card.answer, resultRow.answer);
+            assertTrue(resultRow.reversible);
+            DelimitedTextParser.Row resultRow2 = parseResult.rows.get(1);
+            assertEquals(card2.question, resultRow2.question);
+            assertEquals(card2.answer, resultRow2.answer);
+            assertFalse(resultRow2.reversible);
+        } finally {
+            csvFile.delete();
+        }
+    }
+
+    /**
+     * Tests that an Anki Desktop plain-text export (leading #separator: and
+     * #html: lines plus a header row) prepared through preparePasteImport is
+     * detected as having a header row, keeps the comma as the delimiter and
+     * parses back into its two card rows via DelimitedTextParser.
+     */
+    @Test
+    public void preparePasteImport_ankiPlainTextExport() throws Exception {
+        ExportImportCmd cmd = new ExportImportCmd(testProvider);
+        File tempTxt = File.createTempFile("anki_export_", ".txt");
+        try {
+            try (FileOutputStream fos = new FileOutputStream(tempTxt)) {
+                fos.write(("#separator:Comma\n" +
+                        "#html:false\n" +
+                        "question,answer\n" +
+                        "What is 1+1?,2\n" +
+                        "capital of France,Paris\n").getBytes(StandardCharsets.UTF_8));
+            }
+            ExportImportService.PastePrefill prefill =
+                    cmd.preparePasteImport(Uri.fromFile(tempTxt), tempTxt.getName())
+                            .blockingGet();
+            try {
+                assertTrue(prefill.headerDetected);
+                assertNotNull(prefill.tempFile);
+                assertTrue(prefill.suggestedDeckName.startsWith("anki_export_"));
+
+                String text = DelimitedTextParser.readFile(prefill.tempFile);
+                // comma is the file's delimiter (named by the #separator: line
+                // and also the most frequent one)
+                assertEquals(',',
+                        DelimitedTextParser.suggestDelimiter(text, prefill.tempFile.getName()));
+                DelimitedTextParser.ParseResult parseResult =
+                        new DelimitedTextParser().parse(text, ',', true);
+                assertEquals(0, parseResult.problemCount);
+                assertEquals(2, parseResult.rows.size());
+                assertEquals("What is 1+1?", parseResult.rows.get(0).question);
+                assertEquals("2", parseResult.rows.get(0).answer);
+                assertEquals("capital of France", parseResult.rows.get(1).question);
+                assertEquals("Paris", parseResult.rows.get(1).answer);
+            } finally {
+                prefill.tempFile.delete();
+            }
+        } finally {
+            tempTxt.delete();
+        }
+    }
+
+    /**
+     * Tests the zip magic guard in preparePasteImport: a .csv file whose
+     * content actually starts with the PK zip magic bytes (e.g. a renamed
+     * .apkg/.zip) must fail with the invalid text file error instead of
+     * reaching the paste-cards page.
+     */
+    @Test
+    public void preparePasteImport_zipContent_rejected() throws Exception {
+        Context appContext =
+                InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ExportImportCmd cmd = new ExportImportCmd(testProvider);
+        File tempCsv = File.createTempFile("renamed_zip_", ".csv");
+        try {
+            try (FileOutputStream fos = new FileOutputStream(tempCsv)) {
+                fos.write(new byte[]{'P', 'K', 0x03, 0x04, 0x14, 0x00, 0x00, 0x00});
+            }
+            try {
+                cmd.preparePasteImport(Uri.fromFile(tempCsv), tempCsv.getName())
+                        .blockingGet();
+                fail("Expected ValidationException");
+            } catch (ValidationException validationException) {
+                assertEquals(appContext.getString(R.string.error_invalid_text_file),
+                        validationException.getMessage());
+            }
+        } finally {
+            tempCsv.delete();
+        }
+    }
+
+    /**
+     * Tests the resolveFileName fallback sanitization: when the display name
+     * query fails (unknown provider authority) and the uri's last path
+     * segment contains encoded slashes (e.g. the decoded segment of an
+     * externalstorage document uri is "primary:Download/anki_export.txt"),
+     * only the plain file name may be returned so the temp copy never tries
+     * to create intermediate directories.
+     */
+    @Test
+    public void resolveFileName_lastSegmentWithSlashes_sanitized() {
+        ExportImportCmd cmd = new ExportImportCmd(testProvider);
+        Uri slashUri = new Uri.Builder()
+                .scheme("content")
+                .authority("m.co.rh.id.a_flash_deck.test.no_such_provider")
+                .appendEncodedPath("primary%3ADownload%2Fanki_export.txt")
+                .build();
+        assertEquals("anki_export.txt", cmd.resolveFileName(slashUri));
     }
 
     private void deleteDirectory(File dir) {

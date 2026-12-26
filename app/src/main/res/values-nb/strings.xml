@@ -237,4 +237,35 @@
     <string name="study_more_with_count">Lær mer ( %1$d holdt tilbake )</string>
     <string name="error_daily_limit_reached">Daglig studiegrense nådd. Du kan justere grensene når du redigerer kortstokken.</string>
     <string name="error_invalid_card_limit">Daglige grenser kan ikke være negative</string>
+    <!-- Text import (paste / csv-tsv-txt file) -->
+    <string name="error_paste_no_cards">Ingen gyldige kort å importere</string>
+    <string name="error_paste_deck_target">Velg en kortstokk å importere til</string>
+    <string name="import_text_summary_result">Importerte %1$d kort til %2$s</string>
+    <string name="title_paste_cards">Lim inn kort</string>
+    <string name="hint_paste_box">Ett kort per linje, spørsmål og svar atskilt med tabulator eller komma</string>
+    <string name="paste_separator">Skilletegn</string>
+    <string name="paste_separator_tab">Tabulator</string>
+    <string name="paste_separator_comma">Komma</string>
+    <string name="paste_separator_semicolon">Semikolon</string>
+    <string name="paste_separator_pipe">Loddrett strek</string>
+    <string name="paste_header_row">Første rad er en topptekst</string>
+    <string name="paste_import_into">Importer til</string>
+    <string name="paste_deck_new">Ny kortstokk</string>
+    <string name="paste_deck_existing">Eksisterende kortstokk</string>
+    <string name="paste_deck_name_hint">Navn på kortstokken</string>
+    <string name="button_select_deck">Velg kortstokk</string>
+    <string name="button_import_cards">Importer</string>
+    <string name="preview_summary">%1$d kort, %2$d rader hoppet over, %3$d advarsler</string>
+    <string name="title_format_help">Støttet format</string>
+    <string name="message_format_help">Ett kort per linje, felt atskilt med tabulator, komma, semikolon eller loddrett strek.\nFørste kolonne: question, andre kolonne: answer, valgfri tredje kolonne: reversible (true/false).\nEn topptekst som navngir kolonnene gjenkjennes automatisk og kan slås av.\nAnki-teksteksporter (filer som begynner med #separator:) støttes.\nDen fullstendige formatdokumentasjonen finnes i docs/deck-json-schema.md i prosjektets kodelager.</string>
+    <string name="paste_problem_no_separator">Linje %1$d: intet skilletegn funnet</string>
+    <string name="paste_problem_missing_question">Linje %1$d: tomt spørsmål</string>
+    <string name="paste_problem_missing_answer">Linje %1$d: tomt svar</string>
+    <string name="paste_problem_invalid_reversible">Linje %1$d: reversible må være true eller false</string>
+    <string name="paste_problem_input_too_large">Inndataene er for store</string>
+    <string name="paste_problem_empty_input">Ingenting å importere</string>
+    <string name="paste_problem_more">%1$d flere problemer ikke vist</string>
+    <string name="error_invalid_text_file">Filen er ikke en gyldig tekstfil</string>
+    <string name="error_file_too_large">Filen er for stor til å importeres</string>
+    <string name="title_export_csv">Eksporter CSV</string>
 </resources>

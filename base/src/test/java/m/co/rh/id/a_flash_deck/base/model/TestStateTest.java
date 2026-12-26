@@ -510,7 +510,7 @@ public class TestStateTest {
                 testState.getGradedAppearance(2).grade);
         // note: AGAIN -> AGAIN on the same position keeps the existing
         // requeue instead of appending a second duplicate — that rule lives
-        // in TestStateModifier.applyRegrade, so a replacement at the same
+        // in TestService.applyRegrade, so a replacement at the same
         // position (putGradedAppearance) never stacks duplicates
     }
 

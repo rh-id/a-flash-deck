@@ -29,9 +29,9 @@ import java.util.List;
 import java.util.Locale;
 
 import m.co.rh.id.a_flash_deck.R;
-import m.co.rh.id.a_flash_deck.app.provider.component.TestWorkflowCoordinator;
+import m.co.rh.id.a_flash_deck.app.provider.coordinator.TestWorkflowCoordinator;
+import m.co.rh.id.a_flash_deck.base.provider.IStatefulViewProvider;
 import m.co.rh.id.a_flash_deck.base.util.ReviewScheduler;
-import m.co.rh.id.a_flash_deck.base.rx.RxDisposer;
 import m.co.rh.id.anavigator.NavRoute;
 import m.co.rh.id.anavigator.StatefulViewDialog;
 import m.co.rh.id.anavigator.annotation.NavInject;
@@ -46,15 +46,13 @@ public class TestSummarySVDialog extends StatefulViewDialog<Activity> implements
 
     @NavInject
     private transient NavRoute mNavRoute;
-    private transient RxDisposer mRxDisposer;
+    private transient Provider mSvProvider;
     private transient TestWorkflowCoordinator mTestWorkflowCoordinator;
 
     @Override
     public void provideComponent(Provider provider) {
-        // app-scoped RxDisposer on purpose: the flow started by the
-        // study-more button must survive this dialog being popped
-        mRxDisposer = provider.get(RxDisposer.class);
-        mTestWorkflowCoordinator = new TestWorkflowCoordinator(provider, mRxDisposer);
+        mSvProvider = provider.get(IStatefulViewProvider.class);
+        mTestWorkflowCoordinator = mSvProvider.get(TestWorkflowCoordinator.class);
     }
 
     @Override
@@ -101,14 +99,26 @@ public class TestSummarySVDialog extends StatefulViewDialog<Activity> implements
         if (viewId == R.id.button_ok) {
             getNavigator().pop();
         } else if (viewId == R.id.button_study_more) {
-            // read the ids and navigator before pop: dispose() releases the
-            // nav route of this dialog
+            // read the ids and navigator first: the pop below disposes this
+            // dialog and releases its nav route
             Args args = Args.of(mNavRoute);
             List<Long> cardIds = args == null || args.mHeldBackCardIds == null
                     ? new ArrayList<>() : new ArrayList<>(args.mHeldBackCardIds);
             INavigator navigator = getNavigator();
-            getNavigator().pop();
+            // start while the coordinator is still alive, then pop: the
+            // graceful dispose lets the accepted flow finish and deliver,
+            // so closing the dialog never cancels the study-more test
             mTestWorkflowCoordinator.startHeldBackTestFlow(navigator, cardIds);
+            getNavigator().pop();
+        }
+    }
+
+    @Override
+    public void dispose(Activity activity) {
+        super.dispose(activity);
+        if (mSvProvider != null) {
+            mSvProvider.dispose();
+            mSvProvider = null;
         }
     }
 

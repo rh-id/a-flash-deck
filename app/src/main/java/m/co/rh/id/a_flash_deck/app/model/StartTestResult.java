@@ -15,19 +15,24 @@
  *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package m.co.rh.id.a_flash_deck.app.provider.modifier;
+package m.co.rh.id.a_flash_deck.app.model;
+
+import java.io.Serializable;
 
 import m.co.rh.id.a_flash_deck.base.model.TestState;
 
 /**
- * Result of grading a card in a test session
+ * Result of starting a deck-select test: the new test state plus how many
+ * suspended cards were excluded from it.
  */
-public class GradeResult {
-    public final TestState testState;
-    public final boolean sessionComplete;
+public class StartTestResult implements Serializable {
+    private static final long serialVersionUID = 1L;
 
-    public GradeResult(TestState testState, boolean sessionComplete) {
+    public final TestState testState;
+    public final int skippedSuspendedCount;
+
+    public StartTestResult(TestState testState, int skippedSuspendedCount) {
         this.testState = testState;
-        this.sessionComplete = sessionComplete;
+        this.skippedSuspendedCount = skippedSuspendedCount;
     }
 }

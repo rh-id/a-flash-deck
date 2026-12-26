@@ -30,13 +30,19 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Single;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import com.google.android.material.color.DynamicColors;
 import m.co.rh.id.a_flash_deck.R;
 import m.co.rh.id.a_flash_deck.app.provider.command.ExportImportCmd;
+import m.co.rh.id.a_flash_deck.app.provider.component.PasteImportQueue;
+import m.co.rh.id.a_flash_deck.app.ui.page.PasteCardsPage;
+import m.co.rh.id.a_flash_deck.app.ui.page.SplashPage;
 import m.co.rh.id.a_flash_deck.app.widget.WidgetUpdateScheduler;
 import m.co.rh.id.a_flash_deck.base.BaseApplication;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
@@ -47,6 +53,7 @@ import m.co.rh.id.a_flash_deck.base.exception.ValidationException;
 import m.co.rh.id.a_flash_deck.base.provider.RxProviderModule;
 import m.co.rh.id.a_flash_deck.base.provider.navigator.CommonNavConfig;
 import m.co.rh.id.a_flash_deck.base.rx.RxDisposer;
+import m.co.rh.id.a_flash_deck.base.util.DelimitedTextParser;
 import m.co.rh.id.alogger.ILogger;
 import m.co.rh.id.anavigator.component.INavigator;
 import m.co.rh.id.aprovider.Provider;
@@ -189,7 +196,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void handleImportFile(Intent intent) {
-        // handle open JSON file
+        // handle open JSON/zip file or delimited text (csv/tsv/txt) file
         String intentAction = intent.getAction();
         if (Intent.ACTION_VIEW.equals(intentAction)) {
             Context context = getApplicationContext();
@@ -197,26 +204,90 @@ public class MainActivity extends AppCompatActivity {
             INavigator navigator = BaseApplication.of(this).getNavigator(this);
             mActProvider.get(ILogger.class).d(TAG, "begin import file");
             mActProvider.get(RxDisposer.class)
-                    .add("handleImportFile_importFile",
-                            mActProvider.get(ExportImportCmd.class)
-                                    .importFile(fileData)
+                    .add("handleImportFile_resolveFileName",
+                            Single.fromCallable(() -> mActProvider.get(ExportImportCmd.class)
+                                            .resolveFileName(fileData))
+                                    .subscribeOn(Schedulers.from(
+                                            mActProvider.get(ExecutorService.class)))
                                     .observeOn(AndroidSchedulers.mainThread())
-                                    .subscribe((result, throwable) -> {
-                                        if (throwable != null) {
-                                            handleImportError(navigator, context, throwable);
+                                    .subscribe(fileName -> {
+                                        if (DelimitedTextParser.isDelimitedTextFileName(fileName)) {
+                                            startPasteImportFromFile(navigator, context,
+                                                    fileData, fileName);
                                         } else {
-                                            mActProvider.get(ILogger.class).i(TAG,
-                                                    context.getString(R.string.success_import_file, result.decks.size()));
-                                            if (result.showSummaryDialog) {
-                                                navigator.push(Routes.COMMON_MESSAGE_DIALOG,
-                                                        mActProvider.get(CommonNavConfig.class)
-                                                                .args_commonMessageDialog(
-                                                                        context.getString(R.string.title_import_summary),
-                                                                        result.buildSummaryMessage(context)));
-                                            }
+                                            importNativeFile(navigator, context, fileData);
                                         }
-                                    }));
+                                    }, throwable ->
+                                            handleImportError(navigator, context, throwable)));
         }
+    }
+
+    /**
+     * Native/anki import of the opened file (existing flow, unchanged).
+     */
+    private void importNativeFile(INavigator navigator, Context context, Uri fileData) {
+        mActProvider.get(RxDisposer.class)
+                .add("handleImportFile_importFile",
+                        mActProvider.get(ExportImportCmd.class)
+                                .importFile(fileData)
+                                .observeOn(AndroidSchedulers.mainThread())
+                                .subscribe((result, throwable) -> {
+                                    if (throwable != null) {
+                                        handleImportError(navigator, context, throwable);
+                                    } else {
+                                        mActProvider.get(ILogger.class).i(TAG,
+                                                context.getString(R.string.success_import_file, result.decks.size()));
+                                        if (result.showSummaryDialog) {
+                                            navigator.push(Routes.COMMON_MESSAGE_DIALOG,
+                                                    mActProvider.get(CommonNavConfig.class)
+                                                            .args_commonMessageDialog(
+                                                                    context.getString(R.string.title_import_summary),
+                                                                    result.buildSummaryMessage(context)));
+                                        }
+                                    }
+                                }));
+    }
+
+    /**
+     * Delimited-text ACTION_VIEW flow: copies the file to a validated temp
+     * file (zip magic guard + delimiter/header detection) then pushes the
+     * paste-cards page.
+     * <p>
+     * COLD-START SAFETY: while the navigator is still on the splash route, a
+     * pushed page would be destroyed by the splash's delayed replace with
+     * HomePage. The prepared file is therefore queued in
+     * {@link PasteImportQueue} (same QueueSubject deferral mechanism as
+     * {@link #processWidgetTap}); HomePage pushes the page once it subscribes.
+     */
+    private void startPasteImportFromFile(INavigator navigator, Context context,
+                                          Uri fileData, String fileName) {
+        mActProvider.get(RxDisposer.class)
+                .add("handleImportFile_pastePrefill",
+                        mActProvider.get(ExportImportCmd.class)
+                                .preparePasteImport(fileData, fileName)
+                                .observeOn(AndroidSchedulers.mainThread())
+                                .subscribe((prefill, throwable) -> {
+                                    if (throwable != null) {
+                                        handleImportError(navigator, context, throwable);
+                                        return;
+                                    }
+                                    boolean onSplash = navigator.getCurrentRoute() != null
+                                            && navigator.getCurrentRoute().getStatefulView()
+                                            instanceof SplashPage;
+                                    if (onSplash) {
+                                        BaseApplication.of(this).getProvider()
+                                                .get(PasteImportQueue.class)
+                                                .pushPasteFile(new PasteImportQueue.PasteFileEvent(
+                                                        prefill.tempFile.getAbsolutePath(),
+                                                        prefill.suggestedDeckName,
+                                                        prefill.headerDetected));
+                                    } else {
+                                        navigator.push(Routes.PASTE_CARDS_PAGE,
+                                                PasteCardsPage.Args.forFile(prefill.tempFile,
+                                                        prefill.suggestedDeckName,
+                                                        prefill.headerDetected));
+                                    }
+                                }));
     }
 
     /**

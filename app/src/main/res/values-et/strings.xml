@@ -237,4 +237,35 @@
     <string name="study_more_with_count">Õpi veel ( %1$d tagasi hoitud )</string>
     <string name="error_daily_limit_reached">Päevapiirang on täis. Piiranguid saab kohandada kaardipakki muutes.</string>
     <string name="error_invalid_card_limit">Päevapiirangud ei tohi olla negatiivsed</string>
+    <!-- Text import (paste / csv-tsv-txt file) -->
+    <string name="error_paste_no_cards">Sobivaid kaarte pole, mida importida</string>
+    <string name="error_paste_deck_target">Valige kaardipakk, kuhu importida</string>
+    <string name="import_text_summary_result">Imporditi %1$d kaart(i) kaardipakki %2$s</string>
+    <string name="title_paste_cards">Kleebi kaardid</string>
+    <string name="hint_paste_box">Üks kaart rea kohta, küsimus ja vastus eraldatud tabulaatori või komaga</string>
+    <string name="paste_separator">Eraldaja</string>
+    <string name="paste_separator_tab">Tabulaator</string>
+    <string name="paste_separator_comma">Koma</string>
+    <string name="paste_separator_semicolon">Semikoolon</string>
+    <string name="paste_separator_pipe">Püstkriips</string>
+    <string name="paste_header_row">Esimene rida on päiserida</string>
+    <string name="paste_import_into">Importimise sihtkoht</string>
+    <string name="paste_deck_new">Uus kaardipakk</string>
+    <string name="paste_deck_existing">Olemasolev kaardipakk</string>
+    <string name="paste_deck_name_hint">Kaardipaki nimi</string>
+    <string name="button_select_deck">Valige kaardipakk</string>
+    <string name="button_import_cards">Impordi</string>
+    <string name="preview_summary">%1$d kaarti, %2$d rida vahele jäetud, %3$d hoiatust</string>
+    <string name="title_format_help">Toetatud vorming</string>
+    <string name="message_format_help">Üks kaart rea kohta, väljad eraldatud tabulaatori, koma, semikooloni või püstkriipsuga.\nEsimene veerg: question, teine veerg: answer, valikuline kolmas veerg: reversible (true/false).\nPäiserida veergude nimedega tuvastatakse automaatselt ja seda saab lülitada.\nAnki tekstifailide eksport (failid, mis algavad reaga #separator:) on toetatud.\nTäielik vormingu dokumentatsioon asub projekti hoidlas failis docs/deck-json-schema.md.</string>
+    <string name="paste_problem_no_separator">Rida %1$d: eraldajat ei leitud</string>
+    <string name="paste_problem_missing_question">Rida %1$d: tühi küsimus</string>
+    <string name="paste_problem_missing_answer">Rida %1$d: tühi vastus</string>
+    <string name="paste_problem_invalid_reversible">Rida %1$d: reversible peab olema true või false</string>
+    <string name="paste_problem_input_too_large">Sisend on liiga suur</string>
+    <string name="paste_problem_empty_input">Imporditavat puudub</string>
+    <string name="paste_problem_more">Veel %1$d probleemi pole näidatud</string>
+    <string name="error_invalid_text_file">Fail ei ole korrektne tekstifail</string>
+    <string name="error_file_too_large">Fail on importimiseks liiga suur</string>
+    <string name="title_export_csv">Ekspordi CSV</string>
 </resources>

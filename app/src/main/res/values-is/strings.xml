@@ -237,4 +237,35 @@
     <string name="study_more_with_count">Æfa meira ( %1$d frestað )</string>
     <string name="error_daily_limit_reached">Daglegur hámarksfjöldi náms náð. Þú getur breytt takmörkunum þegar þú breytir spjöldunum.</string>
     <string name="error_invalid_card_limit">Dagleg takmörk mega ekki vera neikvæð</string>
+    <!-- Text import (paste / csv-tsv-txt file) -->
+    <string name="error_paste_no_cards">Engin gild spjöld til að flytja inn</string>
+    <string name="error_paste_deck_target">Veldu spjaldasafn til að flytja inn í</string>
+    <string name="import_text_summary_result">Flutt inn %1$d spjöld í %2$s</string>
+    <string name="title_paste_cards">Líma spjöld</string>
+    <string name="hint_paste_box">Eitt spjald á hverja línu, spurning og svar aðskilin með dálkstriki eða kommu</string>
+    <string name="paste_separator">Aðskilnaðartákn</string>
+    <string name="paste_separator_tab">Tab</string>
+    <string name="paste_separator_comma">Komma</string>
+    <string name="paste_separator_semicolon">Semikomma</string>
+    <string name="paste_separator_pipe">Lóðrétt strik</string>
+    <string name="paste_header_row">Fyrsta lína er hauslína</string>
+    <string name="paste_import_into">Flytja inn í</string>
+    <string name="paste_deck_new">Nýtt spjaldasafn</string>
+    <string name="paste_deck_existing">Fyrirliggjandi spjaldasafn</string>
+    <string name="paste_deck_name_hint">Nafn spjaldasafns</string>
+    <string name="button_select_deck">Velja spjöld</string>
+    <string name="button_import_cards">Flytja inn</string>
+    <string name="preview_summary">%1$d spjöld, %2$d línum sleppt, %3$d viðvaranir</string>
+    <string name="title_format_help">Studd snið</string>
+    <string name="message_format_help">Eitt spjald á hverja línu, reitir aðskilna með tab, kommu, semikommu eða lóðrétta striki.\nFyrsti dálkur: question, sá seinni: answer, valfrjálsti þriðji dálkur: reversible (true/false).\nHauslína sem nefnir dálkana er greind sjálfkrafa og hægt er að slökkva á henni.\nAnki-textaskrár (skrár sem byrja á #separator:) eru studdar.\nFull skjölun sniðsins er að finna í docs/deck-json-schema.md í verkefnageymslunni.</string>
+    <string name="paste_problem_no_separator">Lína %1$d: enginn aðskilnaðartákn fannst</string>
+    <string name="paste_problem_missing_question">Lína %1$d: spurning er tóm</string>
+    <string name="paste_problem_missing_answer">Lína %1$d: svar er tómt</string>
+    <string name="paste_problem_invalid_reversible">Lína %1$d: reversible verður að vera true eða false</string>
+    <string name="paste_problem_input_too_large">Inntak er of stórt</string>
+    <string name="paste_problem_empty_input">Ekkert til að flytja inn</string>
+    <string name="paste_problem_more">%1$d vandamál til viðbótar eru ekki sýnd</string>
+    <string name="error_invalid_text_file">Skráin er ekki gild textaskrá</string>
+    <string name="error_file_too_large">Skráin er of stór til að flytja inn</string>
+    <string name="title_export_csv">Flytja út CSV</string>
 </resources>

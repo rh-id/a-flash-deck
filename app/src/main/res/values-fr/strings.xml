@@ -237,4 +237,35 @@
     <string name="study_more_with_count">Étudier plus ( %1$d en attente )</string>
     <string name="error_daily_limit_reached">Limite quotidienne atteinte. Vous pouvez l\'ajuster en modifiant le paquet.</string>
     <string name="error_invalid_card_limit">Les limites quotidiennes ne peuvent pas être négatives</string>
+    <!-- Text import (paste / csv-tsv-txt file) -->
+    <string name="error_paste_no_cards">Aucune carte valide à importer</string>
+    <string name="error_paste_deck_target">Choisissez un paquet dans lequel importer</string>
+    <string name="import_text_summary_result">%1$d carte(s) importée(s) dans %2$s</string>
+    <string name="title_paste_cards">Coller des cartes</string>
+    <string name="hint_paste_box">Une carte par ligne, question et réponse séparées par une tabulation ou une virgule</string>
+    <string name="paste_separator">Séparateur</string>
+    <string name="paste_separator_tab">Tabulation</string>
+    <string name="paste_separator_comma">Virgule</string>
+    <string name="paste_separator_semicolon">Point-virgule</string>
+    <string name="paste_separator_pipe">Barre verticale</string>
+    <string name="paste_header_row">La première ligne est une ligne d\'en-tête</string>
+    <string name="paste_import_into">Importer dans</string>
+    <string name="paste_deck_new">Nouveau paquet</string>
+    <string name="paste_deck_existing">Paquet existant</string>
+    <string name="paste_deck_name_hint">Nom du paquet</string>
+    <string name="button_select_deck">Sélectionner un paquet</string>
+    <string name="button_import_cards">Importer</string>
+    <string name="preview_summary">%1$d cartes, %2$d lignes ignorées, %3$d avertissements</string>
+    <string name="title_format_help">Format pris en charge</string>
+    <string name="message_format_help">Une carte par ligne, champs séparés par une tabulation, une virgule, un point-virgule ou une barre verticale.\nPremière colonne : question, deuxième colonne : answer, troisième colonne facultative : reversible (true/false).\nUne ligne d\'en-tête nommant les colonnes est détectée automatiquement et peut être désactivée.\nLes exports de fichiers texte Anki (fichiers commençant par #separator:) sont pris en charge.\nLa documentation complète du format se trouve dans docs/deck-json-schema.md du dépôt du projet.</string>
+    <string name="paste_problem_no_separator">Ligne %1$d : aucun séparateur trouvé</string>
+    <string name="paste_problem_missing_question">Ligne %1$d : question vide</string>
+    <string name="paste_problem_missing_answer">Ligne %1$d : réponse vide</string>
+    <string name="paste_problem_invalid_reversible">Ligne %1$d : reversible doit valoir true ou false</string>
+    <string name="paste_problem_input_too_large">L\'entrée est trop grande</string>
+    <string name="paste_problem_empty_input">Rien à importer</string>
+    <string name="paste_problem_more">%1$d autres problèmes non affichés</string>
+    <string name="error_invalid_text_file">Le fichier n\'est pas un fichier texte valide</string>
+    <string name="error_file_too_large">Le fichier est trop volumineux pour être importé</string>
+    <string name="title_export_csv">Exporter en CSV</string>
 </resources>

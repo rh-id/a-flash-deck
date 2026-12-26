@@ -44,7 +44,7 @@ import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
 import m.co.rh.id.a_flash_deck.R;
-import m.co.rh.id.a_flash_deck.app.provider.modifier.TestStateModifier;
+import m.co.rh.id.a_flash_deck.app.provider.command.TestStateModifierCmd;
 import m.co.rh.id.a_flash_deck.base.component.AppSharedPreferences;
 import m.co.rh.id.a_flash_deck.base.component.AudioService;
 import m.co.rh.id.a_flash_deck.base.component.MarkdownRenderer;
@@ -79,7 +79,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
 
     private transient Provider mSvProvider;
     private transient RxDisposer mRxDisposer;
-    private transient TestStateModifier mTestStateModifier;
+    private transient TestStateModifierCmd mTestStateModifier;
     private transient AudioService mAudioService;
     private transient AppSharedPreferences mAppSharedPreferences;
     private transient DeckDao mDeckDao;
@@ -134,7 +134,7 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
     public void provideComponent(Provider provider) {
         mSvProvider = provider.get(IStatefulViewProvider.class);
         mRxDisposer = mSvProvider.get(RxDisposer.class);
-        mTestStateModifier = mSvProvider.get(TestStateModifier.class);
+        mTestStateModifier = mSvProvider.get(TestStateModifierCmd.class);
         mAudioService = mSvProvider.get(AudioService.class);
         mAppSharedPreferences = mSvProvider.get(AppSharedPreferences.class);
         mDeckDao = mSvProvider.get(DeckDao.class);

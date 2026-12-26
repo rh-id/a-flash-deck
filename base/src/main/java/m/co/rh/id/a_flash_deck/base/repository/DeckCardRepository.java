@@ -193,4 +193,55 @@ public class DeckCardRepository {
             cardsImported[0]++;
         }
     }
+
+    /**
+     * Appends cards to an existing deck atomically. Ordinals are assigned
+     * sequentially by {@link CardDao#insertCard}. Returns the number of cards inserted.
+     */
+    public int appendCardsToDeck(long deckId, List<Card> cards) {
+        if (cards == null || cards.isEmpty()) {
+            return 0;
+        }
+        int[] insertedCount = new int[1];
+        mAppDatabase.runInTransaction(() -> {
+            for (int i = 0; i < cards.size(); i++) {
+                Card card = cards.get(i);
+                if (card == null) {
+                    continue;
+                }
+                card.deckId = deckId;
+                card.id = null;
+                mCardDao.insertCard(card);
+                insertedCount[0]++;
+            }
+        });
+        return insertedCount[0];
+    }
+
+    /**
+     * Creates a deck and inserts its cards in a single transaction. Ordinals
+     * are assigned sequentially by {@link CardDao#insertCard}. Returns the
+     * deck with its generated id set on {@link Deck#id}.
+     */
+    public Deck createDeckWithCards(Deck deck, List<Card> cards) {
+        if (deck == null) {
+            return null;
+        }
+        mAppDatabase.runInTransaction(() -> {
+            mDeckDao.insertDeck(deck);
+            if (cards == null) {
+                return;
+            }
+            for (int i = 0; i < cards.size(); i++) {
+                Card card = cards.get(i);
+                if (card == null) {
+                    continue;
+                }
+                card.deckId = deck.id;
+                card.id = null;
+                mCardDao.insertCard(card);
+            }
+        });
+        return deck;
+    }
 }

@@ -237,4 +237,35 @@
     <string name="study_more_with_count">Studia di più ( %1$d in attesa )</string>
     <string name="error_daily_limit_reached">Limite giornaliero di studio raggiunto. Puoi regolarlo quando modifichi il mazzo.</string>
     <string name="error_invalid_card_limit">I limiti giornalieri non possono essere negativi</string>
+    <!-- Text import (paste / csv-tsv-txt file) -->
+    <string name="error_paste_no_cards">Nessuna carta valida da importare</string>
+    <string name="error_paste_deck_target">Scegli il mazzo in cui importare</string>
+    <string name="import_text_summary_result">%1$d carta/e importata/e in %2$s</string>
+    <string name="title_paste_cards">Incolla carte</string>
+    <string name="hint_paste_box">Una carta per riga, domanda e risposta separate da tabulazione o virgola</string>
+    <string name="paste_separator">Separatore</string>
+    <string name="paste_separator_tab">Tabulazione</string>
+    <string name="paste_separator_comma">Virgola</string>
+    <string name="paste_separator_semicolon">Punto e virgola</string>
+    <string name="paste_separator_pipe">Barra verticale</string>
+    <string name="paste_header_row">La prima riga è una riga di intestazione</string>
+    <string name="paste_import_into">Importa in</string>
+    <string name="paste_deck_new">Nuovo mazzo</string>
+    <string name="paste_deck_existing">Mazzo esistente</string>
+    <string name="paste_deck_name_hint">Nome del mazzo</string>
+    <string name="button_select_deck">Seleziona mazzo</string>
+    <string name="button_import_cards">Importa</string>
+    <string name="preview_summary">%1$d carte, %2$d righe ignorate, %3$d avvisi</string>
+    <string name="title_format_help">Formato supportato</string>
+    <string name="message_format_help">Una carta per riga, campi separati da tabulazione, virgola, punto e virgola o barra verticale.\nPrima colonna: question, seconda colonna: answer, terza colonna facoltativa: reversible (true/false).\nUna riga di intestazione che nomina le colonne viene rilevata automaticamente e può essere disattivata.\nGli esporti di file di testo Anki (file che iniziano con #separator:) sono supportati.\nLa documentazione completa del formato è disponibile in docs/deck-json-schema.md nel repository del progetto.</string>
+    <string name="paste_problem_no_separator">Riga %1$d: nessun separatore trovato</string>
+    <string name="paste_problem_missing_question">Riga %1$d: domanda vuota</string>
+    <string name="paste_problem_missing_answer">Riga %1$d: risposta vuota</string>
+    <string name="paste_problem_invalid_reversible">Riga %1$d: reversible deve essere true o false</string>
+    <string name="paste_problem_input_too_large">L\'input è troppo grande</string>
+    <string name="paste_problem_empty_input">Niente da importare</string>
+    <string name="paste_problem_more">Altri %1$d problemi non mostrati</string>
+    <string name="error_invalid_text_file">Il file non è un file di testo valido</string>
+    <string name="error_file_too_large">Il file è troppo grande per essere importato</string>
+    <string name="title_export_csv">Esporta CSV</string>
 </resources>

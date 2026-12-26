@@ -237,4 +237,35 @@
     <string name="study_more_with_count">Pelajari lagi ( %1$d ditahan )</string>
     <string name="error_daily_limit_reached">Batas belajar harian tercapai. Anda dapat menyesuaikannya saat mengedit Dek.</string>
     <string name="error_invalid_card_limit">Batas harian tidak boleh negatif</string>
+    <!-- Text import (paste / csv-tsv-txt file) -->
+    <string name="error_paste_no_cards">Tidak ada kartu valid untuk diimpor</string>
+    <string name="error_paste_deck_target">Pilih dek untuk mengimpor</string>
+    <string name="import_text_summary_result">%1$d kartu diimpor ke %2$s</string>
+    <string name="title_paste_cards">Tempel kartu</string>
+    <string name="hint_paste_box">Satu kartu per baris, pertanyaan dan jawaban dipisahkan dengan tab atau koma</string>
+    <string name="paste_separator">Pemisah</string>
+    <string name="paste_separator_tab">Tab</string>
+    <string name="paste_separator_comma">Koma</string>
+    <string name="paste_separator_semicolon">Titik koma</string>
+    <string name="paste_separator_pipe">Garis vertikal</string>
+    <string name="paste_header_row">Baris pertama adalah baris header</string>
+    <string name="paste_import_into">Impor ke</string>
+    <string name="paste_deck_new">Dek baru</string>
+    <string name="paste_deck_existing">Dek yang sudah ada</string>
+    <string name="paste_deck_name_hint">Nama dek</string>
+    <string name="button_select_deck">Pilih dek</string>
+    <string name="button_import_cards">Impor</string>
+    <string name="preview_summary">%1$d kartu, %2$d baris dilewati, %3$d peringatan</string>
+    <string name="title_format_help">Format yang didukung</string>
+    <string name="message_format_help">Satu kartu per baris, field dipisahkan dengan tab, koma, titik koma, atau garis vertikal.\nKolom pertama: question, kolom kedua: answer, kolom ketiga (opsional): reversible (true/false).\nBaris header yang menyebutkan nama kolom terdeteksi otomatis dan dapat diubah.\nEkspor file teks Anki (file yang dimulai dengan #separator:) didukung.\nDokumentasi format lengkap tersedia di docs/deck-json-schema.md pada repositori proyek.</string>
+    <string name="paste_problem_no_separator">Baris %1$d: pemisah tidak ditemukan</string>
+    <string name="paste_problem_missing_question">Baris %1$d: pertanyaan kosong</string>
+    <string name="paste_problem_missing_answer">Baris %1$d: jawaban kosong</string>
+    <string name="paste_problem_invalid_reversible">Baris %1$d: reversible harus true atau false</string>
+    <string name="paste_problem_input_too_large">Masukan terlalu besar</string>
+    <string name="paste_problem_empty_input">Tidak ada yang bisa diimpor</string>
+    <string name="paste_problem_more">%1$d masalah lainnya tidak ditampilkan</string>
+    <string name="error_invalid_text_file">File ini bukan file teks yang valid</string>
+    <string name="error_file_too_large">File terlalu besar untuk diimpor</string>
+    <string name="title_export_csv">Ekspor CSV</string>
 </resources>
