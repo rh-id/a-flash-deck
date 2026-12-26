@@ -26,6 +26,27 @@
         app:layout_constraintTop_toBottomOf="@id/text_donation_pitch" />
 
     <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/text_opencode_gift_pitch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="@dimen/text_margin"
+        android:text="@string/donation_opencode_gift_pitch"
+        android:textSize="24sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/button_donate" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/button_donate_opencode"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="@dimen/text_margin"
+        android:text="@string/opencode_go_gift"
+        app:icon="@drawable/ic_attach_money_black"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/text_opencode_gift_pitch" />
+
+    <com.google.android.material.textview.MaterialTextView
         android:id="@+id/text_other_apps"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -33,5 +54,5 @@
         android:textSize="24sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/button_donate" />
+        app:layout_constraintTop_toBottomOf="@id/button_donate_opencode" />
 </androidx.constraintlayout.widget.ConstraintLayout>

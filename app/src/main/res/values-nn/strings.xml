@@ -87,6 +87,10 @@
     <string name="light_mode">Lys modus</string>
     <string name="dark_mode">Mørk modus</string>
     <string name="use_dynamic_colors">Bruk systemfargane (Material You)</string>
+    <string name="menu_open_links_in">Opna lenkjer med</string>
+    <string name="open_links_default_browser">Standardnettlesar</string>
+    <string name="open_links_custom_tabs">Custom Tabs</string>
+    <string name="error_open_link">Klarte ikkje å opna lenkje</string>
     <string name="notification_time_description">Set opp når du vil få varsel</string>
     <string name="notification_time_title">Varseltid ( %1$s ~ %2$s )</string>
     <string name="notification_time_title_overnight">Varseltid ( %1$s ~ %2$s, neste dag )</string>
@@ -123,6 +127,8 @@
     <string name="trakteer">Trakteer</string>
     <string name="donation_other_apps">Andre appar frå utviklar: %s</string>
     <string name="donation_thank_you">Takk for støtta</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">Gjev eit OpenCode Go-abonnement til rh-apps@proton.me — det vil bli brukt til open kjeldekode-utvikling av denne og andre appar</string>
     <string name="flash_bot_button_accept">Ja, la oss prøve</string>
     <string name="notification_name_general_message">Generell varselmelding</string>
     <string name="notification_description_general_message">Brukt for å vise generelle meldingar frå appen</string>

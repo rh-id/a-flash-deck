@@ -710,4 +710,9 @@ Consider donation to support this project
   <tr>
     <td><a href="https://teer.id/rh-id">https://teer.id/rh-id</a></td>
   </tr>
+  <tr>
+    <td><a href="https://opencode.ai/docs/console/go/#gift-go">https://opencode.ai/docs/console/go/#gift-go</a></td>
+  </tr>
 </table>
+
+You can also gift an <a href="https://opencode.ai/docs/console/go/#gift-go">OpenCode Go</a> subscription (1, 3, 6, or 12 months, one-time, no auto-renewal) — it will be used for open source development of this app and my other open source apps. Send the gift to <code>rh-apps@proton.me</code> via the <a href="https://opencode.ai/console">OpenCode Console</a> (Billing → Gifts or the Go subscription page).

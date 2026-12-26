@@ -10,6 +10,7 @@ concurrent-utils = "v0.0.4"
 rxjava = "3.1.12"
 rxandroid = "3.0.2"
 appcompat = "1.8.0"
+androidx-browser = "1.9.0"
 material = "1.14.0"
 constraintlayout = "2.2.2"
 drawerlayout = "1.2.0"
@@ -39,6 +40,7 @@ concurrent-utils = { group = "com.github.rh-id", name = "concurrent-utils", vers
 rxjava = { group = "io.reactivex.rxjava3", name = "rxjava", version.ref = "rxjava" }
 rxandroid = { group = "io.reactivex.rxjava3", name = "rxandroid", version.ref = "rxandroid" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "androidx-browser" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 androidx-drawerlayout = { group = "androidx.drawerlayout", name = "drawerlayout", version.ref = "drawerlayout" }

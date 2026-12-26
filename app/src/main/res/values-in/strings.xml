@@ -87,6 +87,10 @@
     <string name="light_mode">Mode Terang</string>
     <string name="dark_mode">Mode Gelap</string>
     <string name="use_dynamic_colors">Gunakan warna sistem (Material You)</string>
+    <string name="menu_open_links_in">Buka link dengan</string>
+    <string name="open_links_default_browser">Browser bawaan</string>
+    <string name="open_links_custom_tabs">Custom Tabs</string>
+    <string name="error_open_link">Gagal membuka link</string>
     <string name="notification_time_description">Pengaturan kapan kamu mau menerima notifikasi</string>
     <string name="notification_time_title">Waktu notifikasi ( %1$s ~ %2$s )</string>
     <string name="notification_time_title_overnight">Waktu notifikasi ( %1$s ~ %2$s, hari berikutnya )</string>
@@ -123,6 +127,8 @@
     <string name="trakteer">Trakteer</string>
     <string name="donation_other_apps">Aplikasi lainnya dari developer: %s</string>
     <string name="donation_thank_you">Terima kasih atas bantuannya</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">Berikan langganan OpenCode Go ke rh-apps@proton.me — akan digunakan untuk pengembangan open source aplikasi ini dan aplikasi lainnya</string>
     <string name="flash_bot_button_accept">Ya, mari kita coba</string>
     <string name="notification_name_general_message">Pesan notifikasi umum</string>
     <string name="notification_description_general_message">Digunakan untuk memperlihatkan pesan umum dari aplikasi</string>

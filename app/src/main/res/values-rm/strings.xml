@@ -87,6 +87,10 @@
     <string name="light_mode">Modus clers</string>
     <string name="dark_mode">Modus stgir</string>
     <string name="use_dynamic_colors">Utilisar las colurs dal sistem (Material You)</string>
+    <string name="menu_open_links_in">Avrir las colliaziuns cun</string>
+    <string name="open_links_default_browser">Browser normal</string>
+    <string name="open_links_custom_tabs">Custom Tabs</string>
+    <string name="error_open_link">Betg reussì da avrir la colliaziun</string>
     <string name="notification_time_description">Configura cura che ti vuls retschaiver notificaziuns</string>
     <string name="notification_time_title">Temp da notificaziun ( %1$s ~ %2$s )</string>
     <string name="notification_time_title_overnight">Temp da notificaziun ( %1$s ~ %2$s, proxim di )</string>
@@ -123,6 +127,8 @@
     <string name="trakteer">Trakteer</string>
     <string name="donation_other_apps">Autras apps dal sviluppader: %s</string>
     <string name="donation_thank_you">Grazia fitg per tes sustain</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">Regala in abunament OpenCode Go a rh-apps@proton.me — vegn duvrà per il svilup open source da questa ed autras apps</string>
     <string name="flash_bot_button_accept">Gea, emprovain</string>
     <string name="notification_name_general_message">Messadi general da notificaziun</string>
     <string name="notification_description_general_message">Utilisà per mussar messads generals da l\'app</string>

@@ -80,6 +80,9 @@ dependencies {
         }
     }
 
+    // Custom Tabs support for LinkOpener (the "Open links in" setting)
+    implementation libs.androidx.browser
+
     testImplementation libs.junit
     androidTestImplementation libs.androidx.test.junit
     androidTestImplementation libs.espresso.core

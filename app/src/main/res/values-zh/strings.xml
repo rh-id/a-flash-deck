@@ -88,6 +88,10 @@
     <string name="light_mode">浅色模式</string>
     <string name="dark_mode">深色模式</string>
     <string name="use_dynamic_colors">使用系统颜色（Material You）</string>
+    <string name="menu_open_links_in">打开链接方式</string>
+    <string name="open_links_default_browser">默认浏览器</string>
+    <string name="open_links_custom_tabs">Custom Tabs</string>
+    <string name="error_open_link">无法打开链接</string>
     <string name="notification_time_description">设置您希望接收通知的时间</string>
     <string name="notification_time_title">通知时间（ %1$s ~ %2$s ）</string>
     <string name="notification_time_title_overnight">通知时间（ %1$s ~ %2$s，次日 ）</string>
@@ -124,6 +128,8 @@
     <string name="trakteer">Trakteer</string>
     <string name="donation_other_apps">开发者的其他应用：%s</string>
     <string name="donation_thank_you">感谢您的支持</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">向 rh-apps@proton.me 赠送 OpenCode Go 订阅——将用于本应用及其他应用的开源开发</string>
     <string name="flash_bot_button_accept">是的，让我们试试</string>
     <string name="notification_name_general_message">一般通知消息</string>
     <string name="notification_description_general_message">用于显示应用的一般消息</string>

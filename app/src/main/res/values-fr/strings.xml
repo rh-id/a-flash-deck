@@ -87,6 +87,10 @@
     <string name="light_mode">Mode clair</string>
     <string name="dark_mode">Mode sombre</string>
     <string name="use_dynamic_colors">Utiliser les couleurs du système (Material You)</string>
+    <string name="menu_open_links_in">Ouvrir les liens avec</string>
+    <string name="open_links_default_browser">Navigateur par défaut</string>
+    <string name="open_links_custom_tabs">Custom Tabs</string>
+    <string name="error_open_link">Échec de l\'ouverture du lien</string>
     <string name="notification_time_description">Configurez quand vous souhaitez recevoir des notifications</string>
     <string name="notification_time_title">Heure de notification ( %1$s ~ %2$s )</string>
     <string name="notification_time_title_overnight">Heure de notification ( %1$s ~ %2$s, lendemain )</string>
@@ -123,6 +127,8 @@
     <string name="trakteer">Trakteer</string>
     <string name="donation_other_apps">Autres applications du développeur : %s</string>
     <string name="donation_thank_you">Merci pour votre soutien</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">Offrez un abonnement OpenCode Go à rh-apps@proton.me — il sera utilisé pour le développement open source de cette application et d\'autres applications</string>
     <string name="flash_bot_button_accept">Oui, essayons-le</string>
     <string name="notification_name_general_message">Message de notification général</string>
     <string name="notification_description_general_message">Utilisé pour afficher des messages généraux de l\'application</string>

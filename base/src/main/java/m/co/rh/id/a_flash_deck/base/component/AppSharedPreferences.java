@@ -107,6 +107,26 @@ public class AppSharedPreferences {
     private int mMaxReviewsPerDay;
     private String mMaxReviewsPerDayKey;
 
+    /**
+     * "Open links in" mode: open links in the device default browser via a raw
+     * {@code ACTION_VIEW} intent. This is the default so existing users keep
+     * the exact behavior they always had.
+     */
+    public static final int MODE_DEFAULT_BROWSER = 0;
+    /**
+     * "Open links in" mode: open links in a Custom Tabs session of a browser
+     * that declares Custom Tabs support. When no such browser is installed the
+     * launcher falls back to {@link #MODE_DEFAULT_BROWSER} at click time (see
+     * app/util/OpenLinkPolicy).
+     */
+    public static final int MODE_CUSTOM_TABS = 1;
+
+    /** Default "Open links in" mode: the device default browser. */
+    public static final int DEFAULT_OPEN_LINKS_MODE = MODE_DEFAULT_BROWSER;
+
+    private int mOpenLinksMode;
+    private String mOpenLinksModeKey;
+
     public AppSharedPreferences(Provider provider) {
         mExecutorService = provider.lazyGet(ExecutorService.class);
         mHandler = provider.lazyGet(Handler.class);
@@ -207,6 +227,13 @@ public class AppSharedPreferences {
                 mMaxReviewsPerDayKey,
                 DEFAULT_MAX_REVIEWS_PER_DAY);
         maxReviewsPerDay(maxReviewsPerDay);
+
+        mOpenLinksModeKey = SHARED_PREFERENCES_NAME
+                + ".openLinksMode";
+        int openLinksMode = mSharedPreferences.getInt(
+                mOpenLinksModeKey,
+                DEFAULT_OPEN_LINKS_MODE);
+        openLinksMode(openLinksMode);
     }
 
     private void selectedTheme(int setting) {
@@ -477,5 +504,29 @@ public class AppSharedPreferences {
      */
     public int getMaxReviewsPerDay() {
         return mMaxReviewsPerDay;
+    }
+
+    private void openLinksMode(int mode) {
+        // normalize any value outside MODE_DEFAULT_BROWSER/MODE_CUSTOM_TABS
+        // (e.g. a corrupt stored value) to the default-browser mode
+        int normalizedMode = mode != MODE_DEFAULT_BROWSER
+                && mode != MODE_CUSTOM_TABS
+                ? MODE_DEFAULT_BROWSER : mode;
+        mOpenLinksMode = normalizedMode;
+        mExecutorService.get().execute(() ->
+                mSharedPreferences.edit().putInt(mOpenLinksModeKey, normalizedMode)
+                        .commit());
+    }
+
+    public void setOpenLinksMode(int mode) {
+        openLinksMode(mode);
+    }
+
+    /**
+     * @return the "Open links in" mode, always
+     * MODE_DEFAULT_BROWSER or MODE_CUSTOM_TABS
+     */
+    public int getOpenLinksMode() {
+        return mOpenLinksMode;
     }
 }

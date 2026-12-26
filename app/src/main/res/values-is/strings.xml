@@ -87,6 +87,10 @@
     <string name="light_mode">Ljóshamur</string>
     <string name="dark_mode">Dökkuhamur</string>
     <string name="use_dynamic_colors">Nota kerfisliti (Material You)</string>
+    <string name="menu_open_links_in">Opna tengla með</string>
+    <string name="open_links_default_browser">Sjálfgefinn vafri</string>
+    <string name="open_links_custom_tabs">Custom Tabs</string>
+    <string name="error_open_link">Tókst ekki að opna tengil</string>
     <string name="notification_time_description">Stilla hvenær þú vilt fá tilkynningu</string>
     <string name="notification_time_title">Tilkynningartími ( %1$s ~ %2$s )</string>
     <string name="notification_time_title_overnight">Tilkynningartími ( %1$s ~ %2$s, næsti dagur )</string>
@@ -123,6 +127,8 @@
     <string name="trakteer">Trakteer</string>
     <string name="donation_other_apps">Aðrar forrit frá höfundi: %s</string>
     <string name="donation_thank_you">Takk fyrir stuðninginn</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">Gefðu OpenCode Go áskrift til rh-apps@proton.me — hún verður notuð til að þróa opinn hugbúnað í þessu og öðrum forritum</string>
     <string name="flash_bot_button_accept">Já, létum reyna það</string>
     <string name="notification_name_general_message">Almenn tilkynningarskilaboð</string>
     <string name="notification_description_general_message">Notað til að sýna almenn skilaboð frá forriti</string>

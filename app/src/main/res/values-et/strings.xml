@@ -87,6 +87,10 @@
     <string name="light_mode">Hele režiim</string>
     <string name="dark_mode">Tume režiim</string>
     <string name="use_dynamic_colors">Kasuta süsteemi värve (Material You)</string>
+    <string name="menu_open_links_in">Linkide avamine</string>
+    <string name="open_links_default_browser">Vaikimisi brauser</string>
+    <string name="open_links_custom_tabs">Custom Tabs</string>
+    <string name="error_open_link">Linki avamine ebaõnnestus</string>
     <string name="notification_time_description">Seadke, millal soovite teavitust saada</string>
     <string name="notification_time_title">Teavitusaeg ( %1$s ~ %2$s )</string>
     <string name="notification_time_title_overnight">Teavitusaeg ( %1$s ~ %2$s, järgmine päev )</string>
@@ -123,6 +127,8 @@
     <string name="trakteer">Trakteer</string>
     <string name="donation_other_apps">Arendaja muud rakendused: %s</string>
     <string name="donation_thank_you">Täname teie toetuse eest</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">Kingi OpenCode Go tellimus aadressile rh-apps@proton.me — seda kasutatakse selle ja teiste rakenduste avatud lähtekoodiga arendamiseks</string>
     <string name="flash_bot_button_accept">Jah, proovime</string>
     <string name="notification_name_general_message">Üldine teavitusõu</string>
     <string name="notification_description_general_message">Kasutatakse rakenduse üldiste sõnumite kuvamiseks</string>

@@ -24,6 +24,7 @@ import m.co.rh.id.a_flash_deck.app.provider.component.AnkiImporter;
 import m.co.rh.id.a_flash_deck.app.provider.component.AppNotificationHandler;
 import m.co.rh.id.a_flash_deck.app.provider.component.AppShortcutHandler;
 import m.co.rh.id.a_flash_deck.app.provider.component.ExportImportService;
+import m.co.rh.id.a_flash_deck.app.provider.component.LinkOpener;
 import m.co.rh.id.a_flash_deck.app.provider.component.PasteImportQueue;
 import m.co.rh.id.a_flash_deck.app.provider.coordinator.ExportImportCoordinator;
 import m.co.rh.id.a_flash_deck.app.provider.coordinator.TestWorkflowCoordinator;
@@ -85,6 +86,7 @@ public class AppProviderModule implements ProviderModule {
         // live without anyone calling get() first, so every deck/card/test
         // change refreshes the due-count widget even with no UI open
         providerRegistry.registerAsync(WidgetUpdateScheduler.class, () -> new WidgetUpdateScheduler(provider));
+        providerRegistry.registerLazy(LinkOpener.class, () -> new LinkOpener(provider));
 
         // it is safer to register navigator last in case it needs dependency from all above, provider can be passed here
         providerRegistry.register(NavigatorProvider.class, () -> new NavigatorProvider(mApplication, provider));
