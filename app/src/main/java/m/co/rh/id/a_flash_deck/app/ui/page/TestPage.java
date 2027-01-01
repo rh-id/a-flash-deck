@@ -706,23 +706,35 @@ public class TestPage extends StatefulView<Activity> implements RequireNavigator
                     : ReviewScheduler.GRADE_EASY;
             handleGrade(testState, grade, view.getRootView());
         } else if (id == R.id.image_question) {
-            mNavigator.push(Routes.COMMON_IMAGEVIEW,
-                    mCommonNavConfig.args_commonImageView(
-                            card.isReversed ? mCardMediaStore.getCardAnswerImage(card.answerImage) :
-                                    mCardMediaStore.getCardQuestionImage(card.questionImage)));
+            String imageName = card.isReversed ? card.answerImage : card.questionImage;
+            if (imageName != null) {
+                mNavigator.push(Routes.COMMON_IMAGEVIEW,
+                        mCommonNavConfig.args_commonImageView(
+                                card.isReversed ? mCardMediaStore.getCardAnswerImage(imageName) :
+                                        mCardMediaStore.getCardQuestionImage(imageName)));
+            }
         } else if (id == R.id.image_answer) {
-            mNavigator.push(Routes.COMMON_IMAGEVIEW,
-                    mCommonNavConfig.args_commonImageView(
-                            card.isReversed ? mCardMediaStore.getCardQuestionImage(card.questionImage) :
-                                    mCardMediaStore.getCardAnswerImage(card.answerImage)));
+            String imageName = card.isReversed ? card.questionImage : card.answerImage;
+            if (imageName != null) {
+                mNavigator.push(Routes.COMMON_IMAGEVIEW,
+                        mCommonNavConfig.args_commonImageView(
+                                card.isReversed ? mCardMediaStore.getCardQuestionImage(imageName) :
+                                        mCardMediaStore.getCardAnswerImage(imageName)));
+            }
         } else if (id == R.id.button_question_voice) {
-            File file = card.isReversed ? mCardMediaStore.getCardAnswerVoice(card.answerVoice) :
-                    mCardMediaStore.getCardQuestionVoice(card.questionVoice);
-            mAudioService.playRecording(Uri.fromFile(file));
+            String voiceName = card.isReversed ? card.answerVoice : card.questionVoice;
+            if (voiceName != null) {
+                File file = card.isReversed ? mCardMediaStore.getCardAnswerVoice(voiceName) :
+                        mCardMediaStore.getCardQuestionVoice(voiceName);
+                mAudioService.playRecording(Uri.fromFile(file));
+            }
         } else if (id == R.id.button_answer_voice) {
-            File file = card.isReversed ? mCardMediaStore.getCardQuestionVoice(card.questionVoice) :
-                    mCardMediaStore.getCardAnswerVoice(card.answerVoice);
-            mAudioService.playRecording(Uri.fromFile(file));
+            String voiceName = card.isReversed ? card.questionVoice : card.answerVoice;
+            if (voiceName != null) {
+                File file = card.isReversed ? mCardMediaStore.getCardQuestionVoice(voiceName) :
+                        mCardMediaStore.getCardAnswerVoice(voiceName);
+                mAudioService.playRecording(Uri.fromFile(file));
+            }
         } else if (id == R.id.button_question_tts) {
             speakWithTts(card.isReversed ? card.answer : card.question, card, UTTERANCE_ID_QUESTION);
         } else if (id == R.id.button_answer_tts) {
